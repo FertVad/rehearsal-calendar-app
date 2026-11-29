@@ -39,7 +39,10 @@ async function cacheControl(route, status = 200) {
 
 describe('files of public/ that the CDN keeps', () => {
   it.each([
-    '/styles.css',
+    '/cinema.css',
+    '/cinema.js',
+    '/lang.js',
+    '/vendor/three.module.min.js',
     '/legal.css',
     '/i18n.js',
     '/legal.js',
@@ -54,7 +57,7 @@ describe('files of public/ that the CDN keeps', () => {
   });
 
   it('gives the browser no lifetime: file names carry no hash, so a new page must not meet an old script', async () => {
-    const header = await cacheControl('/styles.css');
+    const header = await cacheControl('/legal.css');
     expect(header).toMatch(/(^|, )max-age=0(,|$)/);
     expect(header).not.toMatch(/immutable|private|no-store|no-cache/);
   });
@@ -62,9 +65,9 @@ describe('files of public/ that the CDN keeps', () => {
   // node:http, because fetch adds Cache-Control: no-cache to a conditional
   // request and express then answers 200.
   it('says the same on a revalidation', async () => {
-    const etag = (await get('/styles.css')).headers.get('etag');
+    const etag = (await get('/legal.css')).headers.get('etag');
     const again = await new Promise((resolve, reject) => {
-      http.get({ host: '127.0.0.1', port: server.address().port, path: '/styles.css', headers: { 'If-None-Match': etag } }, (response) => {
+      http.get({ host: '127.0.0.1', port: server.address().port, path: '/legal.css', headers: { 'If-None-Match': etag } }, (response) => {
         response.resume();
         resolve(response);
       }).on('error', reject);
@@ -97,7 +100,7 @@ describe('files of public/ that the CDN keeps', () => {
 });
 
 describe('pages stay out of the CDN: each response has its own CSP nonce', () => {
-  it.each(['/', '/privacy', '/support', '/index.html', '/privacy.html', '/support.html'])('%s keeps its header', async (route) => {
+  it.each(['/', '/lead', '/cast', '/privacy', '/support', '/index.html', '/lead.html', '/cast.html', '/privacy.html', '/support.html'])('%s keeps its header', async (route) => {
     expect(await cacheControl(route)).toBe(PAGE);
   });
 
