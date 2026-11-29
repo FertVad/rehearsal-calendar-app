@@ -1,0 +1,93 @@
+T-432, red before. 29.11.2026.
+Test of 53ae786b, app.js of its parent 861aba52:
+  git restore --source=HEAD~1 -- rehearsal-calendar-native/server/app.js
+  cd rehearsal-calendar-native/server && NODE_OPTIONS=--experimental-vm-modules npx jest __tests__/routes/staticCache.test.js --forceExit --verbose
+  git restore --source=HEAD -- rehearsal-calendar-native/server/app.js
+Output filtered to the result lines (grep -E "✓|✕|Tests:|Test Suites:|Expected|Received|●.*›").
+The ".css is one of them" group passes here because utils/staticCache.js, a new
+file, was left in place; what is red is every route that reads a file through
+the old app.js.
+
+    ✕ /styles.css is kept by the CDN and revalidated by the browser (189 ms)
+    ✕ /legal.css is kept by the CDN and revalidated by the browser (19 ms)
+    ✕ /i18n.js is kept by the CDN and revalidated by the browser (13 ms)
+    ✕ /legal.js is kept by the CDN and revalidated by the browser (8 ms)
+    ✕ /assets/mark.webp is kept by the CDN and revalidated by the browser (6 ms)
+    ✕ /assets/icon-180.png is kept by the CDN and revalidated by the browser (6 ms)
+    ✕ /invite-page/invite.css is kept by the CDN and revalidated by the browser (5 ms)
+    ✕ /invite-page/invite.js is kept by the CDN and revalidated by the browser (4 ms)
+    ✕ /admin/dashboard.css is kept by the CDN and revalidated by the browser (6 ms)
+    ✕ /admin/dashboard.js is kept by the CDN and revalidated by the browser (7 ms)
+    ✓ gives the browser no lifetime: file names carry no hash, so a new page must not meet an old script (1 ms)
+    ✕ says the same on a revalidation (19 ms)
+    ✓ .css is one of them (17 ms)
+    ✓ .js is one of them (1 ms)
+    ✓ .mjs is one of them (1 ms)
+    ✓ .webp is one of them (2 ms)
+    ✓ .png is one of them (1 ms)
+    ✓ .svg is one of them
+    ✓ .ico is one of them (1 ms)
+    ✓ .woff is one of them (1 ms)
+    ✓ .woff2 is one of them (1 ms)
+    ✓ .ttf is one of them
+    ✓ .otf is one of them (3 ms)
+    ✓ .html is a page (1 ms)
+    ✓ file.json is left to express
+    ✓ file.txt is left to express (1 ms)
+    ✓ file.js.map is left to express
+    ✓ file.pdf is left to express (1 ms)
+    ✓ file is left to express (1 ms)
+    ✓ css is left to express
+    ✓ / keeps its header (5 ms)
+    ✓ /privacy keeps its header (14 ms)
+    ✓ /support keeps its header (8 ms)
+    ✓ /index.html keeps its header (4 ms)
+    ✓ /privacy.html keeps its header (3 ms)
+    ✓ /support.html keeps its header (7 ms)
+    ✓ two answers of one page carry two nonces (9 ms)
+    ✓ /api/health answers 200 with Cache-Control null (7 ms)
+    ✓ /api/ready answers 200 with Cache-Control no-store (2 ms)
+    ✓ /api/native/app-version answers 200 with Cache-Control no-store (10 ms)
+    ✓ /api/nothing-here.js answers 404 with Cache-Control null (6 ms)
+    ✓ /invite/ABC123 answers 200 with Cache-Control null (10 ms)
+    ✓ /.well-known/apple-app-site-association answers 200 with Cache-Control null (3 ms)
+    ✓ /.well-known/assetlinks.json answers 200 with Cache-Control null (3 ms)
+    ✓ /missing.css answers 404 with Cache-Control null (3 ms)
+    ✓ /assets/missing.webp answers 404 with Cache-Control null (3 ms)
+    ✓ the admin document is not given to the CDN (6 ms)
+    ✓ apple-app-site-association is the route's JSON, not a file (10 ms)
+  ● files of public/ that the CDN keeps › /styles.css is kept by the CDN and revalidated by the browser
+    Expected: "public, max-age=0, s-maxage=86400, stale-while-revalidate=604800"
+    Received: "public, max-age=0"
+  ● files of public/ that the CDN keeps › /legal.css is kept by the CDN and revalidated by the browser
+    Expected: "public, max-age=0, s-maxage=86400, stale-while-revalidate=604800"
+    Received: "public, max-age=0"
+  ● files of public/ that the CDN keeps › /i18n.js is kept by the CDN and revalidated by the browser
+    Expected: "public, max-age=0, s-maxage=86400, stale-while-revalidate=604800"
+    Received: "public, max-age=0"
+  ● files of public/ that the CDN keeps › /legal.js is kept by the CDN and revalidated by the browser
+    Expected: "public, max-age=0, s-maxage=86400, stale-while-revalidate=604800"
+    Received: "public, max-age=0"
+  ● files of public/ that the CDN keeps › /assets/mark.webp is kept by the CDN and revalidated by the browser
+    Expected: "public, max-age=0, s-maxage=86400, stale-while-revalidate=604800"
+    Received: "public, max-age=0"
+  ● files of public/ that the CDN keeps › /assets/icon-180.png is kept by the CDN and revalidated by the browser
+    Expected: "public, max-age=0, s-maxage=86400, stale-while-revalidate=604800"
+    Received: "public, max-age=0"
+  ● files of public/ that the CDN keeps › /invite-page/invite.css is kept by the CDN and revalidated by the browser
+    Expected: "public, max-age=0, s-maxage=86400, stale-while-revalidate=604800"
+    Received: "public, max-age=0"
+  ● files of public/ that the CDN keeps › /invite-page/invite.js is kept by the CDN and revalidated by the browser
+    Expected: "public, max-age=0, s-maxage=86400, stale-while-revalidate=604800"
+    Received: "public, max-age=0"
+  ● files of public/ that the CDN keeps › /admin/dashboard.css is kept by the CDN and revalidated by the browser
+    Expected: "public, max-age=0, s-maxage=86400, stale-while-revalidate=604800"
+    Received: "public, max-age=0"
+  ● files of public/ that the CDN keeps › /admin/dashboard.js is kept by the CDN and revalidated by the browser
+    Expected: "public, max-age=0, s-maxage=86400, stale-while-revalidate=604800"
+    Received: "public, max-age=0"
+  ● files of public/ that the CDN keeps › says the same on a revalidation
+    Expected: "public, max-age=0, s-maxage=86400, stale-while-revalidate=604800"
+    Received: "public, max-age=0"
+Test Suites: 1 failed, 1 total
+Tests:       11 failed, 37 passed, 48 total
