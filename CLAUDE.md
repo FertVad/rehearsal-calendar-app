@@ -737,6 +737,10 @@ The page is in Russian only, no language switch (the owner, 26.11.2026; T-419): 
 
 **Features**:
 - User stats (total, new this week/month, not signed in for 30 days — sign-ins, not use: a session renews without one)
+- Period "Даты" (T-425): `from`/`to`, UTC days, both in, at most 366, refused with a `code` the page names before anything is read; the "Тестовая когорта" switch fixes the source to own + none and puts the dates beside the week before them at the top of the analytics — steps within 7 days of registering, of those whose 7 days are over (`testCohort` in `services/admin/analytics.js`); the dates and the switch are kept in `localStorage` (`admin_filters`)
+- The calendar apart from hand marks (T-426): "Календарь подключён" is `fact.calendar` in `services/admin/people.js` (an import from a calendar or an export record, `native_calendar_connections`; sync with neither leaves nothing on the server), "Ручные отметки" is `source = 'manual'` (default weekends are neither) — in the funnel, its medians (earliest record still kept), the test cohort, the users table (`marksUntil` by hand marks only) and the projects' share of members
+- Organiser funnel (T-427, `organizerFunnel` in `services/admin/analytics.js`), after the newcomer one, by registration week: owns a project still there (of the registered), then of those — the invitation opened (016's `native_invite_counts`: page or app opening, or a join; or an active member; counts tie to no person, so the owner's own opening counts), 1 and 3 active members in one project (the owner and service accounts aside), the first and second rehearsal they created in their own projects; the median from registration to that first rehearsal. The same steps are rows of the test cohort, within its 7 days, of those who created a project within them
+- "Без аккаунта владельца приложения" (T-428): a filter switch, off by default (the owner's account counts, decision of 25.11), kept in `admin_filters`; on (`owner=1`), the accounts in `ADMIN_OWNER_EMAILS` leave every figure and the users table (`leftOut` in `services/admin/people.js`) and the projects they own leave the cards, the projects, invitations and sources tables (`shownProject`); members of those projects stay. Every statistics answer carries `owner: { configured, excluded }`; without the variable `owner=1` changes nothing and the page shows the switch unavailable
 - Use of the app (T-294, `services/admin/usage.js`): active today / 7 / 30 days, retention on days 1, 7, 30 by registration week, builds among the active, each invitation from page to join; the users table's "last day in app". Read from migration 016's tables; without them the sections say "no data: migration 016 not applied", never zeros
 - Users table with pagination
 - Bug reports table with inline status management
@@ -775,6 +779,26 @@ The "Test Flight" banner over every tab is gone (owner, 29.10.2026, T-008); a bu
 **Admin view**: Bug reports appear in admin dashboard at `/admin` with clickable status buttons.
 
 **E2E**: `e2e/flows/47-bug-report-from-profile.yaml` — no banner, report from the profile, read back from the server.
+
+### Реклама установок: SKAdNetwork
+**Location**: `plugins/install-attribution/` (`RehearslyAttribution.m`, config plugin `withInstallAttribution.js`), `src/shared/services/attribution.ts`, the call at the top of `App.tsx` (T-424).
+
+Install ads in Meta (Facebook, Instagram) are confirmed by Apple's install postback, and Apple sends it only after the advertised app has set a conversion value. On every launch `registerInstall()` calls the native module once. The module is guarded by `dispatch_once`, so it makes one call per process:
+- iOS 16.1+: `+[SKAdNetwork updatePostbackConversionValue:0 coarseValue:Low lockWindow:NO completionHandler:]`
+- 15.4–16.0: `updatePostbackConversionValue:0 completionHandler:`
+- 15.1–15.3: `registerAppForAdNetworkAttribution`
+
+The value always means "installed": fine 0, coarse low, window open. Repeating the same value neither raises nor lowers it, so no timer restarts and no window closes. That is why there is no "first launch" flag, and a failed launch is retried by the next one. Apple's pages confirm this, the coarse value and AdAttributionKit below. The quotes and page addresses are in `docs/known-issues.md`, T-424; the texts are in `audit/evidence/T-429/`.
+
+Second and third postbacks (SKAdNetwork 4: days 3–7 and 8–35) go only if the app was cold-started in that window, and they carry only `low`. Returning from the background makes no call, because of `dispatch_once` and the top-level call in `App.tsx`. At Tier 0 these postbacks are not sent (T-429).
+
+Three outcomes, all in the log, nothing sent anywhere: iOS took the value — `logger.debug` `[Attribution] the install conversion value was taken`; iOS refused it — `logger.warn` `… was not taken: <error>`; on iOS the native module is missing from the build — `logger.warn` `… RehearslyAttribution is missing; no install postback` (warn is kept in Release, so a module that stopped registering shows in the device log). Off iOS: nothing called, nothing logged.
+- **New architecture.** The module is declared with `RCT_EXPORT_MODULE` (old bridge); the app runs with `newArchEnabled: true` and reaches it through React Native's interop layer. Shown in a Debug e2e build, 28.11.2026: Metro logged `[WARN] [Attribution] the install conversion value was not taken: … SKANErrorDomain error 10` — the error comes from SKAdNetwork inside the module, so the call got there (`audit/evidence/T-424/metro-debug-launch.txt`). The simulator refuses the value; a phone is where it is taken.
+- **No SDK.** No Meta SDK and no AdAttributionKit code. AdAttributionKit (iOS 17.4+) picks up SKAdNetwork's value: Apple says SKAdNetwork bridges the values "by mirroring the call into AdAttributionKit" ([interoperability](https://developer.apple.com/documentation/adattributionkit/adattributionkit-skadnetwork-interoperability)). And SKAdNetwork alone also covers the app's iOS 15.1.
+- **No `SKAdNetworkItems`** (that is for apps that show ads), no ATT, no `NSUserTrackingUsageDescription`.
+- **The privacy policy and App Privacy do not change.** SKAdNetwork is part of iOS: the app sends nothing, reads no identifier, and Apple itself sends the postback to the ad network, anonymised.
+- **Test**: `plugins/install-attribution/__tests__/attribution.test.mjs` runs a real `expo prebuild` into a temp folder. It checks that the module is in the target's Sources once, that the calls and their guard are as above, and that Info.plist has no `SKAdNetworkItems` or tracking prompt. `src/shared/services/__tests__/attribution.test.ts` covers the JS side: one call and debug when taken, warn when refused, warn when the module is missing on iOS, silence off iOS. No e2e flow, since nothing shows on screen; `e2e/release/01-launch.yaml` covers the launch.
+- **Checking on a phone**: `docs/known-issues.md`, T-424. With a real Meta ad on a phone with iOS 18 or later the only check is Meta's report, about 3–4 days after the first launch: there Apple's testing profile no longer works, and the Developer Mode switch speeds up only development impressions, which the ad network signs. Before iOS 18 (17.4+) the testing profile shortens the wait to 5–10 minutes with no condition about development impressions, so it may cover a real ad too.
 
 ### Logging Convention
 Use `logger` utility instead of `console.log` — automatically suppressed in production:
@@ -1100,6 +1124,7 @@ EMAIL_CODE_SECRET=      # optional, falls back to JWT_SECRET
 ADMIN_PASSWORD_HASH=  # bcrypt hash (recommended). Generate: see Admin Dashboard section above
 ADMIN_PASSWORD=       # plaintext fallback (legacy, avoid in production)
 ADMIN_JWT_SECRET=     # optional, falls back to JWT_SECRET
+ADMIN_OWNER_EMAILS=   # optional: the app owner's addresses, comma-separated, any case (T-428); unset: the "Без аккаунта владельца приложения" switch is unavailable
 
 # Cron Job (Vercel Cron Jobs)
 # CRITICAL: endpoint returns 503 if not set (fail-closed)

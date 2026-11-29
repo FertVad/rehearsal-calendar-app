@@ -12,7 +12,7 @@ const NB = ' ';
 
 // Words a Russian page keeps in Latin letters: names, a unit of the API, variable
 // names and domains, and the "N" of «Последние N дней».
-const ALLOWED = ['ADMIN_SERVICE_EMAILS', 'MIN_IOS_BUILD', 'ADMIN_PASSWORD_HASH', 'ADMIN_PASSWORD',
+const ALLOWED = ['ADMIN_SERVICE_EMAILS', 'ADMIN_OWNER_EMAILS', 'MIN_IOS_BUILD', 'ADMIN_PASSWORD_HASH', 'ADMIN_PASSWORD',
   'demo.rehearsly.me', 'rehearsly.me', 'Rehearsly', 'Apple', 'Google', 'UTC', 'push', 'N'];
 // The fixture's stored values that stay as they are: addresses, a screen's
 // name, language and zone codes, and a type the page has no name for.
@@ -135,13 +135,20 @@ test('the dashboard with data: Russian words, codes named, dates, decimals and u
   const user = await page.locator('#users-body tr').first().locator('td').allTextContents();
   assert.deepEqual(user, ['Мария К.', 'maria@example.test', '10.09.2026', '10.09.2026', '10.09.2026',
     'Приглашение в «Гамлет» (владелец Ольга О.)', 'Apple, Google, почта', `ru / ${ZONE}`,
-    'Онбординг: да · проектов: 2 (владелец — 1, участник — 1) · отметок: 3, по 10.09.2026'
-      + ' · синхронизация календаря: да · устройство: нет · просмотрено: 1 из 2 · создано репетиций: 1']);
+    // T-426: hand marks with their last date, marks from a calendar, the calendar connected.
+    `Онбординг: да · проектов: 2 (владелец — 1, участник — 1) · ручных отметок: 3, по${NB}10.09.2026`
+      + ` · отметок из${NB}календаря: 2 · календарь подключён: да · устройство: нет · просмотрено: 1 из 2`
+      + ' · создано репетиций: 1']);
   const own = await page.locator('#users-body tr').nth(1).locator('td').allTextContents();
   assert.equal(own[3], '—');
   assert.equal(own[4], '—');
   assert.equal(own[5], 'Свой проект «Вишнёвый сад»');
-  assert.match(own[8], /^Онбординг: нет · проектов: 2 \(владелец — 1, администратор — 1\) · отметок: нет · синхронизация календаря: нет · устройство: есть ·/);
+  assert.ok(own[8].startsWith('Онбординг: нет · проектов: 2 (владелец — 1, администратор — 1) · ручных отметок: нет'
+    + ` · отметок из${NB}календаря: нет · календарь подключён: нет · устройство: есть ·`), own[8]);
+  assert.ok((await page.locator('.note').allTextContents()).some(line => line.includes(
+    `ручные отметки занятости и${NB}последняя дата, до${NB}которой они доходят; отметки из${NB}календаря; подключён ли `
+    + `календарь (есть занятость, импортированная из${NB}календаря, или репетиции экспортированы в${NB}календарь телефона; `
+    + `записи об${NB}экспорте остаются и${NB}после выключения синхронизации); устройство для уведомлений;`)));
   const service = await page.locator('#users-body tr').nth(2).locator('td').allTextContents();
   assert.deepEqual(service.slice(1, 3), ['service@rehearsly.me [служебный]', '—']);
   assert.equal(service[5], 'Без проекта');
@@ -160,9 +167,37 @@ test('the dashboard with data: Russian words, codes named, dates, decimals and u
   }
   // X of 0 is no figure, not "0 of 0 (—)": the projects' "seen before start" here.
   const project = await body.locator('tr', { has: page.locator('td', { hasText: '12.09.2026' }) }).locator('td').allTextContents();
-  assert.deepEqual(project, ['Гамлет', 'Ольга О.', '10.09.2026', '3', '4', '2', '12.09.2026', '—', `2 из 3 (66,7${NB}%)`]);
+  assert.deepEqual(project, ['Гамлет', 'Ольга О.', '10.09.2026', '3', '4', '2', '12.09.2026', '—', `2 из 3 (66,7${NB}%)`,
+    `1 из 3 (33,3${NB}%)`]);
   const text = await body.textContent();
-  assert.ok(text.includes(`По приглашению: медиана от регистрации до проекта${NB}— 2,5${NB}ч (по 12${NB}чел.), до первых отметок занятости${NB}— пока никого.`));
+  // T-426, the editor's strings (audit/evidence/T-426/natives-ru.md); «по» keeps to its number
+  // with a no-break space, as in the organiser funnel (T-427, the monitor's note of 28.11).
+  assert.ok(text.includes(`По приглашению: медиана от${NB}регистрации до${NB}проекта${NB}— 2,5${NB}ч (по${NB}12${NB}чел.), `
+    + `до${NB}подключения календаря${NB}— 4${NB}ч (по${NB}3${NB}чел.), до${NB}первой ручной отметки${NB}— пока никого.`));
+  assert.ok(text.includes(`Свой / без проекта: медиана от${NB}регистрации до${NB}проекта${NB}— 30${NB}ч (по${NB}1${NB}чел.), `
+    + `до${NB}подключения календаря${NB}— пока никого, до${NB}первой ручной отметки${NB}— 0,5${NB}ч (по${NB}2${NB}чел.).`));
+  const headers = await body.locator('th').allTextContents();
+  assert.deepEqual(headers.slice(0, 8), ['Неделя регистрации', 'Источник', 'Зарегистрировались', 'Онбординг', 'В проекте',
+    'Календарь подключён', 'Ручные отметки', 'Просмотрено / своя репетиция']);
+  assert.ok(headers.includes('Календарь подключён') && !headers.includes('Отметки занятости'));
+  assert.ok(text.includes(`человек состоит в проекте; календарь подключён${NB}— есть занятость, импортированная `
+    + `из${NB}календаря телефона, или приложение хоть раз экспортировало в${NB}него репетиции (синхронизацию, включённую `
+    + `без единого импорта и${NB}экспорта, сервер не видит); есть ручные отметки занятости (выходные, занятые `
+    + `по${NB}умолчанию, и${NB}события из${NB}календаря не в${NB}счёт); хотя бы одна репетиция`));
+  assert.ok(text.includes(`У${NB}онбординга не записано время${NB}— только сам факт, что он пройден или пропущен. `
+    + `Время до${NB}проекта считается до${NB}самого раннего участия, которое ещё действует. Время до${NB}подключения `
+    + `календаря${NB}— до${NB}самой ранней из${NB}хранящихся записей: первого экспорта репетиций или импортированной `
+    + `занятости. Импорт заменяет свои записи, поэтому у${NB}того, чья занятость из${NB}календаря обновлялась, `
+    + `подключение может оказаться позже. Время до${NB}первой ручной отметки${NB}— до${NB}самой ранней из${NB}ручных `
+    + `отметок, которые ещё хранятся: при повторном сохранении дня его отметки заменяются, поэтому у${NB}того, `
+    + `кто пересохранил свой первый день, первая отметка окажется позже.`));
+  const notes = await body.locator('.note').allTextContents();
+  assert.ok(notes.includes(`Покрытие занятости: участники, у${NB}которых в${NB}ближайшие 14${NB}дней есть хоть одна `
+    + `ручная отметка или событие из${NB}календаря (отметки на${NB}весь день${NB}— по${NB}датам UTC, начиная `
+    + `с${NB}сегодняшней). Выходные, занятые по${NB}умолчанию, не в${NB}счёт: это доля тех, кто вообще что-то внёс.`));
+  assert.ok(notes.includes(`Календарь подключён: участники, у${NB}которых есть занятость, импортированная `
+    + `из${NB}календаря телефона, или приложение хоть раз экспортировало в${NB}него репетиции. Синхронизацию, `
+    + `включённую без единого импорта и${NB}экспорта, сервер не видит.`));
   assert.ok(text.includes(`Активных сегодня: 1 (33,3${NB}%) · за 7${NB}дней: 1 (33,3${NB}%) · за 30${NB}дней: 2 (66,7${NB}%)`));
   assert.ok(text.includes('Записи ведутся с 10.09.2026.'));
   assert.ok(text.includes(`Есть устройство для уведомлений: 1 из 3 (33,3${NB}%)`));
@@ -233,6 +268,46 @@ test('loading, failure, stale data and the status messages are in Russian', { ti
   await page.locator('#login-screen').waitFor({ state: 'visible' });
   assert.equal(await loginError(page).textContent(), 'Сессия истекла. Войдите снова.');
   await assertRussian(page, 'session expired');
+});
+
+// T-427: the organiser funnel, after the newcomer one, in the editor's words
+// (audit/evidence/T-427/natives-ru.md).
+test('the organiser funnel: its columns, shares of those who created a project, the median and the notes', { timeout: 30000 }, async t => {
+  const { page, state } = await fixture(t);
+  await login(page);
+  const titles = await page.locator('#analytics-body .block-title').allTextContents();
+  assert.equal(titles[titles.indexOf('Воронка новичков') + 1], 'Воронка организаторов');
+  const block = page.locator('#analytics-body .analytics-block', { has: page.getByRole('heading', { name: 'Воронка организаторов' }) });
+  assert.deepEqual(await block.locator('th').allTextContents(), ['Неделя регистрации', 'Зарегистрировались', 'Создали проект',
+    'Приглашение открыли', 'Есть участник', `3${NB}участника и${NB}больше`, 'Первая репетиция', 'Вторая репетиция']);
+  const rows = await block.locator('tbody tr').evaluateAll(trs => trs.map(tr => [...tr.children].map(cell => cell.textContent)));
+  // «Создали проект» of the registered; the rest of the two who created one.
+  const shares = ['3', `2 (66,7${NB}%)`, `2 (100${NB}%)`, `1 (50${NB}%)`, `0 (0${NB}%)`, `1 (50${NB}%)`, `0 (0${NB}%)`];
+  assert.deepEqual(rows, [['Все недели', ...shares], ['07.09.2026', ...shares]]);
+  const opened = `Приглашение открыли: приглашение в${NB}проект организатора открыли в${NB}браузере или в${NB}приложении, `
+    + `либо к${NB}проекту кто-то присоединился. Открытия не привязаны к${NB}людям, поэтому засчитывается и${NB}открытие `
+    + 'самим организатором. ';
+  assert.deepEqual(await block.locator('.note').allTextContents(), [
+    `Медиана от${NB}регистрации до${NB}первой репетиции${NB}— 26,5${NB}ч (по${NB}1${NB}чел.).`,
+    `Зарегистрировавшиеся за${NB}период${NB}— по${NB}неделям регистрации, как в${NB}воронке новичков. Создали проект: `
+      + `владеют хотя бы одним проектом (удалённые не в${NB}счёт); доля${NB}— от${NB}зарегистрировавшихся. Остальные `
+      + `шаги${NB}— доля от${NB}создавших проект.`,
+    opened + `Открытия записываются с${NB}10.09.2026; до${NB}этого шаг засчитывается, только если в${NB}проекте сейчас есть участник.`,
+    `Есть участник, 3${NB}участника и${NB}больше: действующие участники, кроме самого организатора, в${NB}одном `
+      + `из${NB}его проектов${NB}— участники разных проектов не складываются.`,
+    `Первая и${NB}вторая репетиция: репетиции, которые организатор создал в${NB}своих проектах; удалённые не в${NB}счёт.`,
+  ]);
+
+  // Nobody with a first rehearsal, and nothing recorded (migration 016 not applied).
+  state.plans.analytics.push({ status: 200, body: { ...analytics, usage: { recorded: false },
+    organizers: { ...analytics.organizers, median: { toFirstRehearsalHours: null, toFirstRehearsalOf: 0 } } } });
+  await page.getByRole('button', { name: 'Обновить', exact: true }).click();
+  await page.waitForFunction(() => document.querySelector('#analytics-body')?.textContent
+    .includes('первой репетиции — пока никого.'));
+  const notes = await block.locator('.note').allTextContents();
+  assert.equal(notes[0], `Медиана от${NB}регистрации до${NB}первой репетиции${NB}— пока никого.`);
+  assert.equal(notes[2], opened + `Записей об${NB}открытиях пока нет, поэтому шаг засчитывается, только если в${NB}проекте сейчас есть участник.`);
+  await assertRussian(page, 'organiser funnel');
 });
 
 test('nobody registered in the period: the devices line is one "—", not "0 из 0 (—)"', { timeout: 30000 }, async t => {

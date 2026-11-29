@@ -12,6 +12,11 @@
  *   public. The users table shows them only when asked, marked.
  * - A project is left out only when its owner is on one of the two domains —
  *   the demo troupe. A project of the owner of the service is real people.
+ * - The owner of the app is the addresses in ADMIN_OWNER_EMAILS, the same way
+ *   (T-428). By default they count like anyone (the owner's decision of
+ *   25.11); with owner=1 their accounts count nowhere and the projects they own
+ *   leave the project figures, while the members of those projects stay people
+ *   in every figure. Without the variable owner=1 changes nothing.
  * - Where someone came from is their earliest active membership: role owner
  *   — their own project; any other — an invitation, whatever role they hold
  *   now (an invited member made admin is still "invited"). Someone who left
@@ -30,19 +35,62 @@ const SERVICE_DOMAINS = ['rehearsly.me', 'demo.rehearsly.me'];
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 // What a person marked themselves or brought in from a calendar — not the busy
-// slots the server books for rehearsals.
+// slots the server books for rehearsals, nor the weekend days busy by default.
 const MARK_SOURCES = [AVAILABILITY_SOURCES.MANUAL, AVAILABILITY_SOURCES.GOOGLE, AVAILABILITY_SOURCES.APPLE];
 export const MARK_SOURCES_SQL = MARK_SOURCES.map((source) => `'${source}'`).join(', ');
-// "Has used calendar sync" (T-295) is either direction: busy times imported
+// "Calendar connected" (T-295, T-426) is either direction: busy times imported
 // from a calendar, or rehearsals exported to the phone's calendar — whose
-// records stay after sync is turned off, hence "has used", not "uses".
+// records (native_calendar_connections, made by the first export) stay after
+// sync is turned off. Sync turned on with nothing imported or exported leaves
+// nothing on the server.
 const CALENDAR_SOURCES_SQL = [AVAILABILITY_SOURCES.GOOGLE, AVAILABILITY_SOURCES.APPLE]
   .map((source) => `'${source}'`).join(', ');
+const MANUAL_SQL = `'${AVAILABILITY_SOURCES.MANUAL}'`;
 
 const PERIODS = { 7: 7, 30: 30, 90: 90, all: null };
 const SOURCES = ['invite', 'own', 'none'];
+// The test cohort (T-425): everyone who did not come by invitation. The source
+// is the earliest active membership, so this is only an approximation of "not
+// invited" — the one signal there is without a migration.
+const COHORT_SOURCES = ['own', 'none'];
+// The longest stretch of dates a request may name, both days counted (CLAUDE.md,
+// rule 8: the cap comes before anything is read for it). The page checks the
+// same number before asking (dashboard.js, MAX_PERIOD_DAYS).
+const MAX_PERIOD_DAYS = 366;
 
-export class FilterRefused extends Error {}
+/** `code` is what the page names the refusal by; the message stays English. */
+export class FilterRefused extends Error {
+  constructor(message, code = 'FILTER', details = {}) {
+    super(message);
+    this.code = code;
+    this.details = details;
+  }
+}
+
+const textOf = (value) => (value === undefined || value === '' ? null : String(value));
+
+/** UTC midnight of a real "YYYY-MM-DD" day, or null — 2026-02-30 is not one. */
+function dayStart(text) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return null;
+  // Parsed as an ISO instant: Date.UTC would take the year 0001 for 1901.
+  const ms = Date.parse(`${text}T00:00:00.000Z`);
+  return Number.isFinite(ms) && new Date(ms).toISOString().slice(0, 10) === text ? ms : null;
+}
+
+/** from=YYYY-MM-DD&to=YYYY-MM-DD: UTC days, both in; until is the midnight after `to`. */
+function datesOf(query) {
+  const from = textOf(query.from);
+  const to = textOf(query.to);
+  if (from === null || to === null) throw new FilterRefused('from and to are both required', 'DATES_MISSING');
+  const since = dayStart(from);
+  const last = dayStart(to);
+  if (since === null || last === null) throw new FilterRefused('from and to must be dates, YYYY-MM-DD', 'DATES_FORMAT');
+  if (since > last) throw new FilterRefused('from is after to', 'DATES_ORDER');
+  if ((last - since) / DAY_MS + 1 > MAX_PERIOD_DAYS) {
+    throw new FilterRefused(`at most ${MAX_PERIOD_DAYS} days`, 'DATES_TOO_LONG', { maxDays: MAX_PERIOD_DAYS });
+  }
+  return { since, until: last + DAY_MS };
+}
 
 export const toMs = (value) => {
   if (value === null || value === undefined) return null;
@@ -52,20 +100,46 @@ export const toMs = (value) => {
 const truthy = (value) => value === true || value === 1 || value === '1' || value === 't' || value === 'true';
 export const count = (value) => Number(value) || 0;
 
-/** period, source, lang and the service switch, from a query string; refuses anything else. */
+/**
+ * period (or from and to), source, lang, the test cohort, the service and owner switches,
+ * from a query string; refuses anything else. A period is [since, until):
+ * `until` is null for "the last N days" and "all time", which run up to now.
+ */
 export function parseFilters(query, now = Date.now()) {
-  const period = query.period === undefined || query.period === '' ? 'all' : String(query.period);
-  if (!Object.hasOwn(PERIODS, period)) throw new FilterRefused('period must be 7, 30, 90 or all');
-  const source = query.source === undefined || query.source === '' ? null : String(query.source);
+  const named = textOf(query.period);
+  const dated = named === 'dates' || textOf(query.from) !== null || textOf(query.to) !== null;
+  if (dated && named !== null && named !== 'dates') {
+    throw new FilterRefused('from and to go with period=dates, not with another period', 'DATES_PERIOD');
+  }
+  const period = dated ? 'dates' : named ?? 'all';
+  if (!dated && !Object.hasOwn(PERIODS, period)) throw new FilterRefused('period must be 7, 30, 90, all or dates');
+  const { since, until } = dated ? datesOf(query)
+    : { since: PERIODS[period] === null ? null : now - PERIODS[period] * DAY_MS, until: null };
+  const source = textOf(query.source);
   if (source !== null && !SOURCES.includes(source)) throw new FilterRefused('source must be invite, own or none');
-  const lang = query.lang === undefined || query.lang === '' ? null : String(query.lang);
+  const lang = textOf(query.lang);
   if (lang !== null && !/^[A-Za-z]{2,3}(?:[-_][A-Za-z0-9]{1,8})?$/.test(lang)) throw new FilterRefused('lang is not a language code');
-  const days = PERIODS[period];
-  return { period, since: days === null ? null : now - days * DAY_MS, source, lang, service: query.service === '1', now };
+  const cohortValue = textOf(query.cohort);
+  if (cohortValue !== null && cohortValue !== '0' && cohortValue !== '1') throw new FilterRefused('cohort must be 0 or 1');
+  const cohort = cohortValue === '1';
+  if (cohort && !dated) throw new FilterRefused('the test cohort needs from and to', 'COHORT_DATES');
+  if (cohort && source !== null) throw new FilterRefused('the test cohort fixes the source', 'COHORT_SOURCE');
+  const sources = cohort ? COHORT_SOURCES : source === null ? null : [source];
+  const ownerValue = textOf(query.owner);
+  if (ownerValue !== null && ownerValue !== '0' && ownerValue !== '1') throw new FilterRefused('owner must be 0 or 1');
+  // Without ADMIN_OWNER_EMAILS there is nobody to leave out: owner=1 reads as
+  // without it, and the answer says so (ownerAnswer).
+  const ownerConfigured = addressesIn('ADMIN_OWNER_EMAILS').size > 0;
+  return { period, since, until, source, sources, cohort, lang, service: query.service === '1',
+    owner: ownerConfigured && ownerValue === '1', ownerConfigured, now };
 }
 
-function serviceAddresses() {
-  return new Set(String(process.env.ADMIN_SERVICE_EMAILS || '').split(',')
+/** What every statistics answer says of the owner switch (T-428). */
+export const ownerAnswer = (filters) => ({ configured: filters.ownerConfigured, excluded: filters.owner });
+
+/** A comma-separated list of addresses in an environment variable, any case. */
+function addressesIn(name) {
+  return new Set(String(process.env[name] || '').split(',')
     .map((address) => address.trim().toLowerCase()).filter(Boolean));
 }
 
@@ -87,7 +161,8 @@ export function shortName(person) {
  * active members. Three queries whatever the number of people.
  */
 export async function loadPeople(conn) {
-  const listed = serviceAddresses();
+  const listed = addressesIn('ADMIN_SERVICE_EMAILS');
+  const owners = addressesIn('ADMIN_OWNER_EMAILS');
   const [users, memberships, projectRows] = await Promise.all([
     conn.all(`SELECT id, email, first_name, last_name, locale, timezone, onboarding_completed,
                 CASE WHEN password_hash IS NULL THEN 0 ELSE 1 END AS has_password, created_at, last_login_at
@@ -100,12 +175,14 @@ export async function loadPeople(conn) {
   const people = new Map();
   for (const row of users) {
     const email = row.email;
+    const address = String(email || '').trim().toLowerCase();
     people.set(Number(row.id), {
       id: Number(row.id), email, firstName: row.first_name, lastName: row.last_name,
       locale: row.locale ?? null, timezone: row.timezone ?? null,
       onboarding: truthy(row.onboarding_completed), hasPassword: truthy(row.has_password),
       createdAt: toMs(row.created_at), lastLoginAt: toMs(row.last_login_at),
-      service: onServiceDomain(email) || listed.has(String(email || '').trim().toLowerCase()),
+      service: onServiceDomain(email) || listed.has(address),
+      appOwner: owners.has(address),
       memberships: [], source: { kind: 'none', projectId: null },
     });
   }
@@ -113,7 +190,7 @@ export async function loadPeople(conn) {
   const projects = new Map();
   for (const row of projectRows) {
     projects.set(Number(row.id), { id: Number(row.id), name: row.name, createdAt: toMs(row.created_at),
-      ownerId: null, members: [], serviceOwned: false });
+      ownerId: null, members: [], serviceOwned: false, appOwnerOwned: false });
   }
 
   const ordered = memberships.map((row) => ({ id: Number(row.id), userId: Number(row.user_id),
@@ -133,22 +210,36 @@ export async function loadPeople(conn) {
   }
   for (const project of projects.values()) {
     project.serviceOwned = onServiceDomain(people.get(project.ownerId)?.email);
+    project.appOwnerOwned = people.get(project.ownerId)?.appOwner === true;
   }
   return { people, projects };
 }
 
+/** Left out of every figure: a service account, or the app's owner while the switch is on (T-428). */
+export const leftOut = (person, filters) => person.service || (filters.owner && person.appOwner);
+
+/** A project the figures show: not the demo troupe's, nor the app owner's while the switch is on. */
+export const shownProject = (project, filters) => !project.serviceOwned && !(filters.owner && project.appOwnerOwned);
+
 export const matches = (person, filters) =>
-  (!filters.source || person.source.kind === filters.source) && (!filters.lang || person.locale === filters.lang);
+  (!filters.sources || filters.sources.includes(person.source.kind)) && (!filters.lang || person.locale === filters.lang);
 
-export const registeredSince = (person, since) => since === null || (person.createdAt !== null && person.createdAt >= since);
+/** Registered in [since, until); a null end is open. */
+export const registeredSince = (person, since, until = null) => (since === null && until === null)
+  || (person.createdAt !== null && (since === null || person.createdAt >= since)
+    && (until === null || person.createdAt < until));
 
-/** The real people these filters select: never a service account. */
-export const counted = (people, filters) => [...people.values()].filter((person) => !person.service && matches(person, filters));
+/** The real people these filters select: never a service account, nor the owner while left out. */
+export const counted = (people, filters) => [...people.values()]
+  .filter((person) => !leftOut(person, filters) && matches(person, filters));
 
 /**
- * Per person: sign-in methods, availability marks, calendar sync used (import
- * or export), device, roster
- * answers and rehearsals they created. Six grouped queries; `ids` null — everyone.
+ * Per person: sign-in methods, marks by hand and marks from a calendar apart,
+ * calendar connected (import or export) and since when, device, roster answers
+ * and rehearsals they created. Six grouped queries; `ids` null — everyone.
+ *
+ * The times are the earliest rows still kept: saving a day again replaces its
+ * marks, an import replaces its own, so either may read later than it was.
  */
 export async function loadFacts(conn, ids = null) {
   if (ids && ids.length === 0) return new Map();
@@ -159,11 +250,16 @@ export async function loadFacts(conn, ids = null) {
   const [providers, marks, calendars, devices, answers, created] = await Promise.all([
     conn.all(`SELECT user_id, provider_type FROM native_auth_providers ${where('user_id')}
               GROUP BY user_id, provider_type`, params),
-    conn.all(`SELECT user_id, is_all_day, COUNT(*) AS marks, MIN(created_at) AS first_at, MAX(ends_at) AS last_end,
-                SUM(CASE WHEN source IN (${CALENDAR_SOURCES_SQL}) THEN 1 ELSE 0 END) AS imported
+    conn.all(`SELECT user_id, is_all_day,
+                SUM(CASE WHEN source = ${MANUAL_SQL} THEN 1 ELSE 0 END) AS manual,
+                MIN(CASE WHEN source = ${MANUAL_SQL} THEN created_at END) AS manual_first_at,
+                MAX(CASE WHEN source = ${MANUAL_SQL} THEN ends_at END) AS manual_last_end,
+                SUM(CASE WHEN source IN (${CALENDAR_SOURCES_SQL}) THEN 1 ELSE 0 END) AS imported,
+                MIN(CASE WHEN source IN (${CALENDAR_SOURCES_SQL}) THEN created_at END) AS imported_first_at
               FROM native_user_availability WHERE source IN (${MARK_SOURCES_SQL}) ${and('user_id')}
               GROUP BY user_id, is_all_day`, params),
-    conn.all(`SELECT user_id, COUNT(*) AS calendars FROM native_calendar_connections ${where('user_id')}
+    conn.all(`SELECT user_id, COUNT(*) AS calendars, MIN(created_at) AS first_at
+              FROM native_calendar_connections ${where('user_id')}
               GROUP BY user_id`, params),
     conn.all(`SELECT user_id, COUNT(*) AS devices FROM native_push_tokens ${where('user_id')}
               GROUP BY user_id`, params),
@@ -175,24 +271,32 @@ export async function loadFacts(conn, ids = null) {
   const facts = new Map();
   const of = (id) => {
     const key = Number(id);
-    if (!facts.has(key)) {
-      facts.set(key, { signIn: new Set(), marks: 0, firstMarkAt: null, allDayLastEnd: null, timedLastEnd: null,
-        calendar: false, device: false, onRoster: 0, seen: 0, ownRehearsals: 0 });
-    }
+    if (!facts.has(key)) facts.set(key, emptyFacts());
     return facts.get(key);
+  };
+  const earlier = (known, value) => {
+    const ms = toMs(value);
+    return ms !== null && (known === null || ms < known) ? ms : known;
   };
   for (const row of providers) of(row.user_id).signIn.add(row.provider_type);
   for (const row of marks) {
     const fact = of(row.user_id);
-    fact.marks += count(row.marks);
-    const first = toMs(row.first_at);
-    if (first !== null && (fact.firstMarkAt === null || first < fact.firstMarkAt)) fact.firstMarkAt = first;
-    if (count(row.imported) > 0) fact.calendar = true;
-    if (truthy(row.is_all_day)) fact.allDayLastEnd = toMs(row.last_end);
-    else fact.timedLastEnd = toMs(row.last_end);
+    fact.manualMarks += count(row.manual);
+    fact.firstManualAt = earlier(fact.firstManualAt, row.manual_first_at);
+    fact.calendarMarks += count(row.imported);
+    if (count(row.imported) > 0) {
+      fact.calendar = true;
+      fact.calendarAt = earlier(fact.calendarAt, row.imported_first_at);
+    }
+    // The last date reached is by hand marks alone (T-426).
+    if (truthy(row.is_all_day)) fact.allDayLastEnd = toMs(row.manual_last_end);
+    else fact.timedLastEnd = toMs(row.manual_last_end);
   }
   for (const row of calendars) {
-    if (count(row.calendars) > 0) of(row.user_id).calendar = true;
+    if (count(row.calendars) === 0) continue;
+    const fact = of(row.user_id);
+    fact.calendar = true;
+    fact.calendarAt = earlier(fact.calendarAt, row.first_at);
   }
   for (const row of devices) of(row.user_id).device = count(row.devices) > 0;
   for (const row of answers) {
@@ -203,11 +307,12 @@ export async function loadFacts(conn, ids = null) {
   return facts;
 }
 
-export const emptyFacts = () => ({ signIn: new Set(), marks: 0, firstMarkAt: null, allDayLastEnd: null,
-  timedLastEnd: null, calendar: false, device: false, onRoster: 0, seen: 0, ownRehearsals: 0 });
+export const emptyFacts = () => ({ signIn: new Set(), manualMarks: 0, firstManualAt: null, allDayLastEnd: null,
+  timedLastEnd: null, calendarMarks: 0, calendar: false, calendarAt: null, device: false, onRoster: 0, seen: 0,
+  ownRehearsals: 0 });
 
 /**
- * The last date someone's marks reach. An all-day mark is a calendar date
+ * The last date someone's hand marks reach. An all-day mark is a calendar date
  * stored at UTC midnight, so it is read in UTC; a timed one in their own zone
  * (CLAUDE.md, rule 3).
  */
@@ -252,8 +357,9 @@ export function userRow(person, fact, { people, projects }) {
       onboarding: person.onboarding,
       projects: person.memberships.length,
       roles,
-      marks: fact.marks,
+      manualMarks: fact.manualMarks,
       marksUntil: marksUntil(person, fact),
+      calendarMarks: fact.calendarMarks,
       calendar: fact.calendar,
       device: fact.device,
       seen: fact.seen,
