@@ -1,15 +1,18 @@
 # Vercel documentation read for T-432
 
-Fetched on 29.11.2026 by `node audit/evidence/T-432/fetch-docs.mjs` from the
-markdown rendition Vercel serves of each page (`<page>.md`), stored without
-changes. Cite the page URL. Line numbers are those of the stored files.
+Read on 29.11.2026. Only quotes are kept here: the pages are Vercel's text and
+are not stored in this repository. Each page has a markdown rendition at
+`<page>.md`; the line numbers below are those of that rendition as served on
+29.11.2026 and will drift as Vercel edits the pages - find a quote by its
+words. `node audit/evidence/T-432/fetch-docs.mjs` fetches the four renditions
+into a new temporary directory, outside the repository, and prints where.
 
-| File | Page | `last_updated` in the file |
+| Short name below | Page | `last_updated` of the rendition |
 |---|---|---|
-| vercel-caching-cdn-cache.md | https://vercel.com/docs/caching/cdn-cache | 2026-09-14 |
-| vercel-caching-cache-control-headers.md | https://vercel.com/docs/caching/cache-control-headers | 2026-09-14 |
-| vercel-caching-cdn-cache-purge.md | https://vercel.com/docs/caching/cdn-cache/purge | 2026-09-03 |
-| vercel-project-configuration-vercel-json.md | https://vercel.com/docs/project-configuration/vercel-json | see file |
+| cdn-cache | https://vercel.com/docs/caching/cdn-cache | 2026-09-14 |
+| cache-control-headers | https://vercel.com/docs/caching/cache-control-headers | 2026-09-14 |
+| purge | https://vercel.com/docs/caching/cdn-cache/purge | 2026-09-03 |
+| vercel-json | https://vercel.com/docs/project-configuration/vercel-json | 2026-08-14 |
 
 ## Question 1. Does the CDN keep a function's response by `s-maxage` when vercel.json uses `builds` and `routes`?
 

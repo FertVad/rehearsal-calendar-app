@@ -53,9 +53,10 @@ describe('files of public/ that the CDN keeps', () => {
     expect(await cacheControl(route)).toBe(ASSET);
   });
 
-  it('gives the browser no lifetime: file names carry no hash, so a new page must not meet an old script', () => {
-    expect(ASSET).toMatch(/(^|, )max-age=0(,|$)/);
-    expect(ASSET).not.toMatch(/immutable|private|no-store|no-cache/);
+  it('gives the browser no lifetime: file names carry no hash, so a new page must not meet an old script', async () => {
+    const header = await cacheControl('/styles.css');
+    expect(header).toMatch(/(^|, )max-age=0(,|$)/);
+    expect(header).not.toMatch(/immutable|private|no-store|no-cache/);
   });
 
   // node:http, because fetch adds Cache-Control: no-cache to a conditional
