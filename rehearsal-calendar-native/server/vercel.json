@@ -10,7 +10,8 @@
       "claude/release-admin-stats": false,
       "claude/release-1.0.1": false,
       "claude/release-admin-ads": false,
-      "claude/release-cdn-cache": false
+      "claude/release-cdn-cache": false,
+      "claude/landing-first-paint": false
     }
   },
   "builds": [
