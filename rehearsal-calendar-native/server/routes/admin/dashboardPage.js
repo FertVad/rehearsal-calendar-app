@@ -44,8 +44,19 @@ export function generateAdminPageHTML() {
           <option value="30">Последние 30&nbsp;дней</option>
           <option value="90">Последние 90&nbsp;дней</option>
           <option value="all" selected>Всё время</option>
+          <option value="dates">Даты</option>
         </select>
       </label>
+      <!-- Registration dates, UTC days, both in; the test cohort beside them (T-425) -->
+      <div id="filter-dates" class="filter-dates hidden">
+        <label>С
+          <input type="date" id="filter-from">
+        </label>
+        <label>По
+          <input type="date" id="filter-to">
+        </label>
+        <label class="toggle"><input type="checkbox" id="filter-cohort"> Тестовая когорта</label>
+      </div>
       <label>Источник
         <select id="filter-source">
           <option value="" selected>Все</option>
@@ -59,6 +70,13 @@ export function generateAdminPageHTML() {
           <option value="" selected>Все языки</option>
         </select>
       </label>
+      <!-- The app owner's accounts and projects out of every figure (T-428) -->
+      <label class="toggle"><input type="checkbox" id="filter-owner" aria-describedby="filter-owner-note filter-owner-unavailable"> Без аккаунта владельца приложения</label>
+      <p class="filter-error hidden" id="filter-error" role="alert"></p>
+      <p class="note hidden" id="filter-dates-note">Дни&nbsp;— по&nbsp;UTC; первый и&nbsp;последний входят в&nbsp;период.</p>
+      <p class="note hidden" id="filter-cohort-note">Все, кто зарегистрировался в&nbsp;эти даты с&nbsp;источником «Свой проект» или «Без проекта», считаются пришедшими из&nbsp;рекламы. Пока переключатель включён, выбрать источник нельзя.</p>
+      <p class="note" id="filter-owner-note">Убирает из&nbsp;всех цифр аккаунт владельца приложения (адреса из&nbsp;ADMIN_OWNER_EMAILS) и&nbsp;проекты, которыми он владеет. Участники этих проектов в&nbsp;цифрах остаются.</p>
+      <p class="note hidden" id="filter-owner-unavailable" role="status">Недоступно: на&nbsp;сервере не задана переменная ADMIN_OWNER_EMAILS.</p>
       <p class="note">Служебные аккаунты (адреса на rehearsly.me и demo.rehearsly.me, а также из ADMIN_SERVICE_EMAILS) не входят ни в одну цифру. «Последние N&nbsp;дней» отсчитываются от текущего момента. Период отбирает людей по дате регистрации; карточки вверху&nbsp;— на текущий момент, без учёта периода.</p>
     </section>
 
@@ -107,7 +125,7 @@ export function generateAdminPageHTML() {
     <section class="section" id="users-section" aria-labelledby="users-title" aria-busy="false">
       <h2 class="section-title" id="users-title">Пользователи</h2>
       <label class="toggle"><input type="checkbox" id="show-service"> Показывать служебные аккаунты</label>
-      <p class="note">Зарегистрировавшиеся за период, сначала новые. Шаги: онбординг пройден или пропущен; проекты и роли в них; отметки занятости (свои или из календаря) и последняя дата, до которой они доходят; пользовался ли человек синхронизацией календаря в любую сторону (занятость импортирована из календаря или репетиции экспортированы в календарь телефона; записи об экспорте остаются и после выключения синхронизации); устройство для уведомлений; сколько репетиций человек отметил просмотренными из тех, в составе которых он есть; сколько репетиций он создал.</p>
+      <p class="note">Зарегистрировавшиеся за период, сначала новые. Шаги: онбординг пройден или пропущен; проекты и роли в них; ручные отметки занятости и&nbsp;последняя дата, до&nbsp;которой они доходят; отметки из&nbsp;календаря; подключён ли календарь (есть занятость, импортированная из&nbsp;календаря, или репетиции экспортированы в&nbsp;календарь телефона; записи об&nbsp;экспорте остаются и&nbsp;после выключения синхронизации); устройство для уведомлений; сколько репетиций человек отметил просмотренными из тех, в составе которых он есть; сколько репетиций он создал.</p>
       <div id="users-loading" class="loading hidden" role="status">Загрузка…</div>
       <div id="users-error" class="section-error hidden" role="alert"></div>
       <div id="users-stale" class="stale-note hidden" role="status"></div>

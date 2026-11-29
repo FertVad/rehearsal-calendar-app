@@ -1923,6 +1923,109 @@ Join a project using an invite code.
 
 ---
 
+### Admin statistics filters
+
+`GET /admin/api/stats`, `/admin/api/analytics` and `/admin/api/users` (admin
+token) take the same filters, and refuse a malformed one with `400` before
+anything is read:
+
+| Parameter | Values |
+|-----------|--------|
+| `period` | `7`, `30`, `90` (days back from now), `all` (default), or `dates` |
+| `from`, `to` | `YYYY-MM-DD`, UTC days, both in, at most 366 days; both or neither. `from`/`to` alone mean `period=dates`; with another `period` they are refused (T-425) |
+| `cohort` | `1`: the test cohort — needs `from`/`to`; the source is fixed to `own` + `none` (the earliest active membership, as in the users table), so `source` is refused with it |
+| `source` | `invite`, `own`, `none` |
+| `lang` | a language code |
+| `service` | `1`: the users table shows service accounts |
+| `owner` | `0` (default) or `1`: without the app owner's account (T-428) — the accounts in `ADMIN_OWNER_EMAILS` (comma-separated, any case) leave every figure and the users table, even with `service=1`; the projects they own leave `usage.projects`/`usage.rehearsals` of `/stats` and `projects`, `usage.invitations`, `sources.projects` of `/analytics`. Members of those projects stay. Anything else is refused (`FILTER`) |
+
+Each of the three answers carries `owner`: whether the variable is set, and
+whether the owner was left out of this answer. Without the variable `owner=1`
+answers exactly as `owner=0`, with `configured: false`:
+
+```json
+"owner": { "configured": true, "excluded": true }
+```
+
+A period with dates bounds every section: registrations, joins, notifications,
+email codes and invitation counts fall in `[from, to + 1 day)`; a project is
+listed when created in it or with a rehearsal starting on `from` or later.
+
+```json
+400 { "error": "from is after to", "code": "DATES_ORDER" }
+```
+
+Codes: `DATES_MISSING`, `DATES_FORMAT` (not a real day), `DATES_ORDER`,
+`DATES_TOO_LONG` (with `maxDays`), `DATES_PERIOD`, `COHORT_DATES`,
+`COHORT_SOURCE`; `FILTER` for the rest. The page names each in Russian.
+
+With `cohort=1`, `/admin/api/analytics` adds `cohort`: the dates (`test`) and
+the seven days before `from` (`before`), the same source and language.
+
+```json
+"cohort": {
+  "stepDays": 7, "recorded": true,
+  "test": { "from": "2026-11-10", "to": "2026-11-16", "days": 7, "registered": 2, "perDay": 0.3,
+    "onboarding": { "count": 1, "of": 2, "rate": 50 },
+    "project": { "count": 1, "of": 2, "rate": 50 },
+    "invite": { "count": 1, "of": 1, "rate": 100 }, "member": { "count": 1, "of": 1, "rate": 100 },
+    "threeMembers": { "count": 0, "of": 1, "rate": 0 }, "firstRehearsal": { "count": 0, "of": 1, "rate": 0 },
+    "secondRehearsal": { "count": 0, "of": 1, "rate": 0 },
+    "inProject": null, "calendar": { "count": 0, "of": 2, "rate": 0 }, "manual": { "count": 1, "of": 2, "rate": 50 },
+    "day1": { "count": 1, "of": 2, "rate": 50 }, "day7": null },
+  "before": { "from": "2026-11-03", "to": "2026-11-09", "...": "the same fields" }
+}
+```
+
+- `days`: the days chosen. `perDay`: `registered` over the days begun — from
+  `from` to today (UTC) inclusive, at most `to`; `null` when `from` is still to
+  come. `before` always divides by 7.
+- `onboarding`: now, of everyone registered (no time is recorded for it).
+- `project` (owns a project created within `stepDays` of registering),
+  `inProject` (earliest active membership), `calendar` (earliest kept import
+  or export record), `manual` (earliest kept hand mark): reached within
+  `stepDays`, of those whose `stepDays` are over.
+- `invite`, `member`, `threeMembers`, `firstRehearsal`, `secondRehearsal`
+  (T-427, as in `organizers` below): reached within `stepDays`, of those who
+  created a project within them. `{ "count": 0, "of": 0, "rate": null }` when
+  someone's time is up but nobody created a project; `null` when nobody's time
+  is up. An invitation's counts are by UTC day: a day that began within
+  `stepDays` counts.
+- `day1`, `day7`: opened the app that day after registering, in their zone,
+  of those for whom it is over (as the retention table). `recorded: false`
+  without migration 016.
+- A cell is `null` when nobody's time is up — never 0.
+
+`/admin/api/analytics` always has `organizers` (T-427): the people registered
+in the period, by the Monday (UTC) of their registration week, newest first,
+with each step as of now.
+
+```json
+"organizers": {
+  "weeks": [{ "week": "2026-11-02", "registered": 7, "project": 5, "invite": 4, "member": 3,
+    "threeMembers": 1, "firstRehearsal": 2, "secondRehearsal": 0 }],
+  "total": { "registered": 7, "project": 5, "...": "the same fields" },
+  "median": { "toFirstRehearsalHours": 24, "toFirstRehearsalOf": 3 }
+}
+```
+
+- `project`: owns at least one project still there (deleting one deletes it).
+  The steps after it are counts among those; the page divides them by `project`.
+- `invite`: migration 016 counted an opening of one of their projects'
+  invitation — the page in a browser or the app — or a join, on any day; or one
+  of their projects has an active member other than them. Counts tie to no
+  person, so the organiser's own opening counts. Before 016 (and without it)
+  only a member counts.
+- `member`, `threeMembers`: at least 1 / 3 active members, the organiser and
+  service accounts aside, in one project — members of different projects are
+  not added up. Someone who left has no membership row left.
+- `firstRehearsal`, `secondRehearsal`: rehearsals they created (`created_by`)
+  in a project they own; one deleted has no row left.
+- `median`: registration to the first such rehearsal (`created_at`), over
+  `toFirstRehearsalOf` people; `null` with nobody.
+
+---
+
 ## Data Models
 
 ### User

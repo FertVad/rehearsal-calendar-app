@@ -17,8 +17,8 @@ const html = '<img data-xss-probe src="/xss-probe" onerror="window.__xss = 1">';
 const svg = '<svg data-xss-probe onload="window.__xss = 2"></svg>\'"&<>';
 const link = '<a data-xss-probe href="javascript:window.__xss=3">mail@example.test</a>';
 const escaped = '&lt;img src=x onerror=alert(1)&gt;';
-const steps = { onboarding: true, projects: 1, roles: { owner: 0, admin: 0, member: 1 }, marks: 2,
-  marksUntil: '2026-12-09', calendar: false, device: true, seen: 1, onRoster: 2, rehearsals: 0 };
+const steps = { onboarding: true, projects: 1, roles: { owner: 0, admin: 0, member: 1 }, manualMarks: 2,
+  marksUntil: '2026-12-09', calendarMarks: 0, calendar: false, device: true, seen: 1, onRoster: 2, rehearsals: 0 };
 const user = { id: 1, firstName: html, lastName: svg, email: link,
   createdAt: '2026-09-01T12:00:00Z', lastLoginAt: null, service: false,
   source: { kind: 'invite', project: html, owner: svg }, signIn: ['apple'], locale: 'en', timezone: svg, steps,
@@ -31,8 +31,12 @@ const usageBody = (payload, recorded) => (recorded ? { recorded: true, since: '2
   builds: [{ build: 42, people: 1 }, { build: null, people: 2 }],
   invitations: [{ project: payload ? html : 'Hamlet', owner: payload ? svg : 'Olga O.', pageOpens: 6, appOpens: 3, joins: 2 }] }
   : { recorded: false });
-const counts = { registered: 1, onboarding: 1, project: 1, marks: 1, engaged: 0 };
-const medians = { toProjectHours: 2, toProjectOf: 1, toMarksHours: null, toMarksOf: 0 };
+const counts = { registered: 1, onboarding: 1, project: 1, calendar: 1, manual: 1, engaged: 0 };
+const medians = { toProjectHours: 2, toProjectOf: 1, toCalendarHours: null, toCalendarOf: 0,
+  toManualHours: null, toManualOf: 0 };
+// The organiser funnel (T-427).
+const organizerCounts = { registered: 1, project: 1, invite: 1, member: 0, threeMembers: 0, firstRehearsal: 0,
+  secondRehearsal: 0 };
 // Project, owner, language, zone and inbox type are stored text too (T-293).
 const analyticsBody = (payload, recorded = true) => ({
   usage: usageBody(payload, recorded),
@@ -40,16 +44,29 @@ const analyticsBody = (payload, recorded = true) => ({
   languages: payload ? [html] : ['en', 'ru'],
   funnel: { weeks: [{ week: '2026-11-16', invite: counts, other: { ...counts, registered: 0 } }],
     total: { invite: counts, other: { ...counts, registered: 0 } }, medians: { invite: medians, other: medians } },
+  organizers: { weeks: [{ week: '2026-11-16', ...organizerCounts }], total: organizerCounts,
+    median: { toFirstRehearsalHours: null, toFirstRehearsalOf: 0 } },
   sources: { byDay: [{ date: '2026-11-17', invite: 1, own: 0, none: 0 }], byWeek: [{ date: '2026-11-16', invite: 1, own: 0, none: 0 }],
     projects: [{ project: payload ? html : 'Hamlet', owner: payload ? svg : 'Olga O.', joined: 1, newcomers: 1 }],
     languages: [{ value: payload ? html : 'en', people: 1 }], timezones: [{ value: payload ? svg : 'UTC', people: 1 }] },
   projects: [{ id: 1, name: payload ? html : 'Hamlet', owner: payload ? link : 'Olga O.', createdAt: '2026-11-01T00:00:00Z',
     members: 3, rehearsals: 3, rehearsalsLastFourWeeks: 2, nextRehearsalAt: null,
-    seenBeforeStart: { seen: 2, of: 4, rate: 50 }, coverage: { people: 2, of: 3, rate: 66.7 } }],
+    seenBeforeStart: { seen: 2, of: 4, rate: 50 }, coverage: { people: 2, of: 3, rate: 66.7 },
+    calendar: { people: 1, of: 3, rate: 33.3 } }],
   notifications: { devices: { people: 1, of: 5, rate: 20 },
     inbox: [{ type: payload ? html : 'member_joined', created: 2, read: 1, readRate: 50, medianMinutesToRead: 30 }],
     emailCodes: [{ purpose: 'verify', created: 2, sent: 2, failed: 0, used: 1, replaced: 1, locked: 0 }] },
 });
+// The test cohort and the week before it (T-425), as /analytics?…&cohort=1 answers.
+const cohortColumn = (from, to, registered, perDay = 0.3) => ({ from, to, days: 7, registered, perDay,
+  onboarding: { count: 1, of: 2, rate: 50 }, project: { count: 1, of: 2, rate: 50 },
+  // T-427: nobody created a project — 0 of 0; the test's own below.
+  invite: { count: 0, of: 0, rate: null }, member: null, threeMembers: null, firstRehearsal: null, secondRehearsal: null, inProject: null,
+  calendar: { count: 1, of: 2, rate: 50 }, manual: { count: 0, of: 2, rate: 0 }, day1: { count: 1, of: 2, rate: 50 }, day7: null });
+// The test's per day is null: none of its days begun yet.
+const cohortBody = { stepDays: 7, recorded: true,
+  test: { ...cohortColumn('2026-11-10', '2026-11-16', 2, null), invite: { count: 1, of: 1, rate: 100 } },
+  before: cohortColumn('2026-11-03', '2026-11-09', 2) };
 const report = { id: '1);window.__xss=4;//', name: html, message: html + '\n' + escaped,
   screen: svg, status: 'new" onclick="window.__xss=5', createdAt: user.createdAt };
 let browser;
@@ -65,7 +82,8 @@ after(async () => { await browser?.close(); }, { timeout: 10000 });
 async function fixture(t, { csp = true, payload = false, signedIn = true } = {}) {
   const diagnostic = stage => console.log(`[admin-browser] ${t.name}: ${stage}`);
   diagnostic('fixture: starting');
-  const state = { empty: false, unauthorized: false, requests: [], statuses: new Map(), recorded: true };
+  const state = { empty: false, unauthorized: false, requests: [], statuses: new Map(), recorded: true,
+    ownerConfigured: true };
   const stats = payload ? {
     users: { total: html, newThisWeek: svg, newThisMonth: link },
     signIns: { rate: html, notInLast30Days: svg },
@@ -103,13 +121,19 @@ async function fixture(t, { csp = true, payload = false, signedIn = true } = {})
     }
     next();
   });
-  app.get('/admin/api/stats', (_req, res) => res.json(stats));
-  app.get('/admin/api/analytics', (_req, res) => res.json(analyticsBody(payload, state.recorded)));
+  // T-428: every statistics answer says whether ADMIN_OWNER_EMAILS is set.
+  const owner = req => ({ configured: state.ownerConfigured, excluded: state.ownerConfigured && req.query.owner === '1' });
+  app.get('/admin/api/stats', (req, res) => res.json({ ...stats, owner: owner(req) }));
+  app.get('/admin/api/analytics', (req, res) => {
+    if (state.refusal) return res.status(400).json(state.refusal);
+    const body = { ...analyticsBody(payload, state.recorded), owner: owner(req) };
+    res.json(req.query.cohort === '1' ? { ...body, cohort: cohortBody } : body);
+  });
   app.get('/admin/api/users', (req, res) => {
     const all = state.empty ? [] : users;
     const offset = Number(req.query.offset);
     res.json({ users: all.slice(offset, offset + 30).map(row => (state.recorded ? row : { ...row, lastAppDay: null })),
-      total: all.length, appDaysRecorded: state.recorded });
+      total: all.length, appDaysRecorded: state.recorded, owner: owner(req) });
   });
   app.get('/admin/api/bug-reports', (req, res) => {
     const all = state.empty ? [] : reports;
@@ -304,6 +328,169 @@ test('the filters reach every statistics request, and the service switch only th
   await shown;
   assert.equal(query('users').get('service'), '1');
   assert.equal(await page.locator('#filter-lang').inputValue(), 'ru', 'the chosen language survives a reload of the list');
+  assert.deepEqual(errors, []);
+});
+
+// T-425: registration dates, and the test cohort, which fixes the source while on.
+test('dates and the test cohort: the switch locks the source, wrong dates ask nothing, the choice survives a reload', { timeout: 30000 }, async t => {
+  const { page, state, errors } = await fixture(t);
+  await waitForDashboard(page);
+  await page.locator('#analytics-body .analytics-block').first().waitFor();
+  const last = name => new URL(state.requests.filter(r => r.path.startsWith('/admin/api/' + name)).at(-1).path,
+    'http://fixture.test').searchParams;
+  const answered = (name, test) => page.waitForResponse(r => {
+    const url = new URL(r.url());
+    return url.pathname === '/admin/api/' + name && test(url.searchParams);
+  });
+  const filterError = page.locator('#filter-error');
+  const source = page.locator('#filter-source');
+  assert.equal(await page.locator('#filter-dates').isVisible(), false);
+  await source.selectOption('invite');
+  await answered('analytics', params => params.get('source') === 'invite');
+
+  // Dates chosen, none filled: nothing is asked.
+  const asked = state.requests.length;
+  await page.locator('#filter-period').selectOption('dates');
+  assert.equal(await page.locator('#filter-dates').isVisible(), true);
+  assert.equal(await filterError.textContent(), 'Укажите обе даты.');
+  assert.equal(await page.locator('#filter-dates-note').textContent(),
+    `Дни${NB}— по${NB}UTC; первый и${NB}последний входят в${NB}период.`);
+  await page.locator('#filter-cohort').check();
+  assert.equal(await filterError.textContent(), 'Выберите даты теста.');
+  assert.equal(await source.isDisabled(), true, 'the cohort fixes the source');
+  assert.equal(await source.locator('option:checked').textContent(), 'Свой / без проекта');
+  assert.match(await page.locator('#filter-cohort-note').textContent(), /^Все, кто зарегистрировался в эти даты/);
+  await page.locator('#filter-from').fill('2026-11-16');
+  await page.locator('#filter-to').fill('2026-11-10');
+  assert.equal(await filterError.textContent(), 'Начальная дата позже конечной.');
+  await page.locator('#filter-from').fill('2025-01-01');
+  await page.locator('#filter-to').fill('2026-11-16');
+  assert.equal(await filterError.textContent(), `Слишком длинный период: не больше 366${NB}дней.`);
+  assert.equal(state.requests.length, asked, 'wrong dates are not sent');
+  assert.equal(await page.locator('#analytics-stale').textContent(), 'Показаны прежние данные — возможно, они устарели.');
+
+  // Good dates: every section asks for them and the cohort, never a source.
+  const all = ['stats', 'analytics', 'users'].map(name => answered(name, params => params.get('from') === '2026-11-10'));
+  await page.locator('#filter-from').fill('2026-11-10');
+  await Promise.all(all);
+  assert.equal(await filterError.isVisible(), false);
+  for (const name of ['stats', 'analytics', 'users']) {
+    const params = last(name);
+    assert.deepEqual([params.get('period'), params.get('from'), params.get('to'), params.get('cohort'), params.get('source')],
+      [null, '2026-11-10', '2026-11-16', '1', null], name);
+  }
+  const block = page.locator('#analytics-body .analytics-block').first();
+  await block.getByRole('heading', { name: 'Тестовая когорта' }).waitFor();
+  assert.deepEqual(await block.locator('th').allTextContents(), ['', 'Когорта (10.11–16.11)', `Неделя до${NB}теста (03.11–09.11)`]);
+  const rows = await block.locator('tr').evaluateAll(trs => trs.map(tr => [...tr.children].map(cell => cell.textContent)));
+  assert.deepEqual(rows.slice(1).map(row => row[0]), ['Зарегистрировались', `В среднем за${NB}день`,
+    `Онбординг (на${NB}текущий момент)`, `За${NB}первые 7${NB}дней после регистрации`, 'Создали проект',
+    // T-427: the organiser's steps, in the order of the editor's list.
+    'Приглашение открыли', 'Есть участник', `3${NB}участника и${NB}больше`, 'Первая репетиция', 'Вторая репетиция',
+    'В проекте', 'Календарь подключён', 'Ручные отметки', `Открыли приложение на${NB}1-й${NB}день`,
+    `Открыли приложение на${NB}7-й${NB}день`]);
+  assert.deepEqual(rows[2], [`В среднем за${NB}день`, '', '0,3'], 'no day begun: empty, not 0 or "null"');
+  assert.deepEqual(rows[5], ['Создали проект', `1 из 2 (50${NB}%)`, `1 из 2 (50${NB}%)`]);
+  // Of those who created a project; nobody did in the week before: «—», not 0.
+  assert.deepEqual(rows[6], ['Приглашение открыли', `1 из 1 (100${NB}%)`, '—']);
+  assert.deepEqual(rows[7], ['Есть участник', '', '']);
+  assert.deepEqual(rows[11], ['В проекте', '', ''], 'nobody\'s seven days are over: empty, not 0');
+  assert.deepEqual(rows[12], ['Календарь подключён', `1 из 2 (50${NB}%)`, `1 из 2 (50${NB}%)`]);
+  assert.deepEqual(rows[13], ['Ручные отметки', `0 из 2 (0${NB}%)`, `0 из 2 (0${NB}%)`]);
+  assert.deepEqual(rows[15], [`Открыли приложение на${NB}7-й${NB}день`, '', '']);
+  assert.ok((await block.locator('.note').textContent()).includes(`у${NB}него не записано время. Шаги организатора `
+    + `после «Создали проект»${NB}— доля от${NB}создавших проект. Пустая ячейка:`));
+  // The monitor's note of 28.11: «—» in the organiser's steps is named after the empty cell.
+  assert.ok((await block.locator('.note').textContent()).endsWith(`Пустая ячейка: срок ещё ни у${NB}кого не прошёл. `
+    + `Прочерк в${NB}шагах организатора: за${NB}первые 7${NB}дней проект не создал никто.`));
+
+  // The server's refusal is named in the page's words.
+  state.refusal = { error: 'at most 21 days', code: 'DATES_TOO_LONG', maxDays: 21 };
+  await page.getByRole('button', { name: 'Обновить', exact: true }).click();
+  await page.locator('#analytics-error').waitFor({ state: 'visible' });
+  assert.equal(await page.locator('#analytics-error span').textContent(),
+    `Не удалось загрузить аналитику. Слишком длинный период: не больше 21${NB}дня.`);
+  state.refusal = null;
+
+  // A reload keeps the dates and the switch.
+  const restored = answered('analytics', params => params.get('cohort') === '1');
+  await page.reload();
+  await restored;
+  await waitForDashboard(page);
+  assert.deepEqual([await page.locator('#filter-period').inputValue(), await page.locator('#filter-from').inputValue(),
+    await page.locator('#filter-to').inputValue(), await page.locator('#filter-cohort').isChecked(), await source.isDisabled()],
+  ['dates', '2026-11-10', '2026-11-16', true, true]);
+
+  // Off: the source is free again, the earlier choice back in the requests.
+  const freed = answered('analytics', params => params.get('cohort') === null);
+  await page.locator('#filter-cohort').uncheck();
+  await freed;
+  assert.equal(await source.isDisabled(), false);
+  assert.equal(await source.locator('option', { hasText: 'Свой / без проекта' }).count(), 0);
+  await source.selectOption('own');
+  await answered('analytics', params => params.get('source') === 'own');
+  assert.equal(await page.locator('#analytics-body .block-title').first().textContent(), 'Воронка новичков');
+
+  // Something unreadable stored: all time.
+  await page.evaluate(() => localStorage.setItem('admin_filters', '{not json'));
+  await page.reload();
+  await waitForDashboard(page);
+  assert.equal(await page.locator('#filter-period').inputValue(), 'all');
+  assert.deepEqual(errors, []);
+});
+
+// T-428: the app owner out of every figure — off by default, remembered, and
+// not available while the server has no ADMIN_OWNER_EMAILS.
+test('the owner switch: off by default, reaches every statistics request, survives a reload, unavailable without the variable', { timeout: 30000 }, async t => {
+  const { page, state, errors } = await fixture(t);
+  await waitForDashboard(page);
+  await page.locator('#analytics-body .analytics-block').first().waitFor();
+  const last = name => new URL(state.requests.filter(r => r.path.startsWith('/admin/api/' + name)).at(-1).path,
+    'http://fixture.test').searchParams;
+  const answered = (name, test) => page.waitForResponse(r => {
+    const url = new URL(r.url());
+    return url.pathname === '/admin/api/' + name && test(url.searchParams);
+  });
+  const toggle = page.locator('#filter-owner');
+  const unavailable = page.locator('#filter-owner-unavailable');
+  assert.equal(await page.locator('#filters label.toggle', { has: toggle }).textContent(), ' Без аккаунта владельца приложения');
+  assert.equal(await page.locator('#filter-owner-note').textContent(), `Убирает из${NB}всех цифр аккаунт владельца `
+    + `приложения (адреса из${NB}ADMIN_OWNER_EMAILS) и${NB}проекты, которыми он владеет. Участники этих проектов `
+    + `в${NB}цифрах остаются.`);
+  assert.deepEqual([await toggle.isChecked(), await toggle.isDisabled(), await unavailable.isVisible()], [false, false, false]);
+  for (const name of ['stats', 'analytics', 'users']) assert.equal(last(name).get('owner'), null, name);
+
+  // On: every statistics request asks for it; bug reports do not take it.
+  const on = ['stats', 'analytics', 'users'].map(name => answered(name, params => params.get('owner') === '1'));
+  await toggle.check();
+  await Promise.all(on);
+  assert.equal(state.requests.filter(r => r.path.startsWith('/admin/api/bug-reports')).some(r => r.path.includes('owner')), false);
+
+  // A reload keeps it.
+  const restored = answered('analytics', params => params.get('owner') === '1');
+  await page.reload();
+  await restored;
+  await waitForDashboard(page);
+  assert.equal(await toggle.isChecked(), true);
+
+  // The server has no ADMIN_OWNER_EMAILS: off, cannot be turned on, and says why.
+  state.ownerConfigured = false;
+  await page.getByRole('button', { name: 'Обновить', exact: true }).click();
+  await unavailable.waitFor({ state: 'visible' });
+  assert.equal(await unavailable.textContent(), `Недоступно: на${NB}сервере не задана переменная ADMIN_OWNER_EMAILS.`);
+  assert.deepEqual([await toggle.isChecked(), await toggle.isDisabled()], [false, true]);
+
+  // Set again: available once more.
+  state.ownerConfigured = true;
+  await page.getByRole('button', { name: 'Обновить', exact: true }).click();
+  await unavailable.waitFor({ state: 'hidden' });
+  assert.equal(await toggle.isDisabled(), false);
+
+  // Unreadable storage: off.
+  await page.evaluate(() => localStorage.setItem('admin_filters', '{not json'));
+  await page.reload();
+  await waitForDashboard(page);
+  assert.equal(await toggle.isChecked(), false);
   assert.deepEqual(errors, []);
 });
 
