@@ -160,6 +160,14 @@ server/public/
   signatures. Each language is shot in its own demo world
   (`screens/shots/README.md`). Reshoot a screen and rerun it.
 - **To preview**: run the server and open `http://localhost:3001/`
+- **Caching** (`server/utils/staticCache.js`, T-432): every file here is the
+  function's answer, and Vercel's CDN keeps one only if it says `s-maxage`.
+  Styles, scripts, images and fonts say `public, max-age=0, s-maxage=86400,
+  stale-while-revalidate=604800`: the CDN keeps them, the browser revalidates
+  (file names carry no hash). HTML says `public, max-age=0, must-revalidate`
+  and is never kept — each response has its own CSP nonce. The CDN's key
+  includes the deployment, so a deploy starts with an empty cache. A file of a
+  new kind (say `.json`) is not kept until its extension is added there.
 - **Deployment gotcha**: `vercel.json` needs `includeFiles: "public/**"` —
   `express.static` resolves paths at runtime, so the bundler cannot infer the
   folder is needed and would otherwise omit it.
