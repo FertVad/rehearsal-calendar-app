@@ -21,6 +21,7 @@ import { errorHandler } from './middleware/errorHandler.js';
 import { asyncHandler } from './middleware/asyncHandler.js';
 import { appVersion, requireAppBuild } from './middleware/appBuild.js';
 import { isInviteCode } from './utils/inviteCodes.js';
+import { setStaticCacheHeaders } from './utils/staticCache.js';
 import { countPageAfterResponse, isPersonOpeningPage } from './services/usage/inviteCounts.js';
 
 const IMPORT_SYNC_PATH = /^\/api(\/native)?\/availability\/imported\/sync$/;
@@ -135,12 +136,8 @@ export function createApp({ databaseRuntime } = {}) {
   // domain the invite links use.
   app.use(express.static(path.join(__dirname, 'public'), {
     extensions: ['html'],
-    setHeaders: (res, filePath) => {
-      // index.html changes with every deploy; the assets are cheap to revalidate.
-      if (filePath.endsWith('.html')) {
-        res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
-      }
-    },
+    // Pages stay out of the CDN, styles, scripts and images are kept by it (T-432).
+    setHeaders: setStaticCacheHeaders,
   }));
 
   // Auth routes

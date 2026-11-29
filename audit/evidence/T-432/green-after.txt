@@ -1,0 +1,49 @@
+T-432, green after. 29.11.2026, commit 53ae786b.
+  cd rehearsal-calendar-native/server && NODE_OPTIONS=--experimental-vm-modules npx jest __tests__/routes/staticCache.test.js --forceExit --verbose
+Output filtered to the result lines.
+
+    ✓ /styles.css is kept by the CDN and revalidated by the browser
+    ✓ /legal.css is kept by the CDN and revalidated by the browser
+    ✓ /i18n.js is kept by the CDN and revalidated by the browser
+    ✓ /legal.js is kept by the CDN and revalidated by the browser
+    ✓ /assets/mark.webp is kept by the CDN and revalidated by the browser
+    ✓ /assets/icon-180.png is kept by the CDN and revalidated by the browser
+    ✓ /invite-page/invite.css is kept by the CDN and revalidated by the browser
+    ✓ /invite-page/invite.js is kept by the CDN and revalidated by the browser
+    ✓ /admin/dashboard.css is kept by the CDN and revalidated by the browser
+    ✓ /admin/dashboard.js is kept by the CDN and revalidated by the browser
+    ✓ gives the browser no lifetime: file names carry no hash, so a new page must not meet an old script
+    ✓ says the same on a revalidation
+    ✓ .css .js .mjs .webp .png .svg .ico .woff .woff2 .ttf .otf is one of them (11 tests)
+    ✓ .html is a page
+    ✓ file.json, file.txt, file.js.map, file.pdf, file, css is left to express (6 tests)
+    ✓ /, /privacy, /support, /index.html, /privacy.html, /support.html keeps its header (6 tests)
+    ✓ two answers of one page carry two nonces
+    ✓ /api/health answers 200 with Cache-Control null
+    ✓ /api/ready answers 200 with Cache-Control no-store
+    ✓ /api/native/app-version answers 200 with Cache-Control no-store
+    ✓ /api/nothing-here.js answers 404 with Cache-Control null
+    ✓ /invite/ABC123 answers 200 with Cache-Control null
+    ✓ /.well-known/apple-app-site-association answers 200 with Cache-Control null
+    ✓ /.well-known/assetlinks.json answers 200 with Cache-Control null
+    ✓ /missing.css answers 404 with Cache-Control null
+    ✓ /assets/missing.webp answers 404 with Cache-Control null
+    ✓ the admin document is not given to the CDN
+    ✓ apple-app-site-association is the route's JSON, not a file
+Test Suites: 1 passed, 1 total
+Tests:       48 passed, 48 total
+
+Other checks on 53ae786b:
+- knip (npm run check:dead), eslint on the three changed files, check:secrets: clean.
+- Suites that go through app.js without SQLite (privacyPage, supportPage,
+  invitePage, htmlEscaping, appBuild, appImport, adminHttp, errorHttp,
+  asyncRoutes, middleware/*, startup/*): pass, except startup/runtimeStartup -
+  8 of its 11 fail, and the same 8 fail with app.js of 861aba52 (child
+  processes in this sandbox).
+- NOT RUN to a result here: the full server suite. Node 22 is first in PATH and
+  better-sqlite3 is built for Node 26 (NODE_MODULE_VERSION 147 against 137), so
+  every suite with an SQLite fixture fails to start; switching Node was refused
+  by the worker's permissions. The supervisor's npm test covers it.
+- Not checked and not checkable before a deploy: x-vercel-cache on the live
+  site. After the deploy: request /styles.css twice, the second answers
+  x-vercel-cache: HIT, the browser sees cache-control: public, max-age=0.
