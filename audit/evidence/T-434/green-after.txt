@@ -1,0 +1,34 @@
+T-434: flow 89 with the wait for MORNING_DAY before the scroll, and its tap on the day through tap-and-see.yaml
+(10d7821 and the change, 29.11.2026; npm run e2e -- e2e/flows/89-names-and-counts-read-right.yaml)
+
+NOT a whole green run: the command is cut at ten minutes here, and the flow
+takes seven (7m 3s in T-433) after a setup that took four minutes and then
+nine. Two runs were cut that way, neither with a failure. The supervisor's
+check, with its own limit, is the whole run.
+
+Run of 20:53 (Maestro artifacts e2e/out/artifacts/2026-11-29_205320/2026-11-29_205403),
+cut at 20:59:54 in the German part, after "89-delete-de". The changed steps
+(maestro.log 467-567):
+
+20:56:39.612 Tap on "Marcar horas ocupadas" RUNNING
+20:56:41.023 Tap on "Marcar horas ocupadas" COMPLETED
+20:56:41.023 Assert that ".*, Parcial", id: day-${MORNING_DAY} is visible RUNNING          (the wait, new)
+20:56:41.691 ... COMPLETED
+20:56:41.692 Scrolling DOWN until ".*, Parcial", id: day-${MORNING_DAY} is visible ... RUNNING
+20:56:42.183 ... COMPLETED                                                                  (no swipe: the day is where the list opens)
+20:56:52.247 Tapping on element: ... accessibilityText=5, Parcial, resource-id=day-2026-12-05, bounds=[255,323][302,370]   (tap-and-see, the one tap)
+20:56:55.636 Run flow when "Los demás ven estas horas cuando buscan un horario\..*" is not visible RUNNING
+20:57:02.796 ... SKIPPED                                                                    (T-256: the note's words are right)
+
+   No "tap-again.js" in the log: the tap landed, tap-and-see took no second.
+   No CommandFailed in the log. What the run read before it was cut, every
+   "wrong word" branch skipped: 89-not-on-it-es, 89-delete-es, 89-day-gone-es
+   ("no text cut there"), 89-delete-marks-alert-es ("no text cut there"),
+   89-owner-badge-es, 89-conflict-es, 89-make-admin-item-de ("no text cut
+   there"), 89-delete-de. The Russian part and the account's deletion were
+   not reached; nothing in them changed.
+
+Run of 21:09 (artifacts 2026-11-29_210910): the setup took nine of the ten
+minutes; cut before the editor. Nothing failed in it.
+
+The same steps under a read held two seconds: probes-run-2.txt (passed).

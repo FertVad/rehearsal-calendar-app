@@ -1,0 +1,57 @@
+T-434: what failed flow 89 "Names and counts read right" on 10d7821 (29.11.2026, the full e2e run)
+Logs: rehearsal-calendar-native/e2e/out/failed/full-e2e-10d7821-2026-11-29T18-09-39-836Z
+(artifacts/Names and counts read right; the working tree, not git).
+
+[Failed] Names and counts read right (1m 52s) (No visible element found: id: day-2026-12-05)
+(the 149th flow of the run, 2 h 44 min after it began; seed.json: today 2026-11-29, morning 2026-12-05)
+
+1. Maestro (logs/maestro.log 415-447): the editor is opened and the scroll to
+   MORNING_DAY begins at once - nothing between them waits for the days.
+
+19:47:39.638 Tap on "Marcar horas ocupadas" RUNNING
+19:47:40.063 Try tapping at (196, 426) using hierarchy based logic for wait
+19:47:41.048 Something have changed in the UI judging by view hierarchy. Proceed.
+19:47:41.049 Tap on "Marcar horas ocupadas" COMPLETED                               (1.0 s after the tap)
+19:47:41.050 Scrolling DOWN until id: day-${MORNING_DAY} is visible ... timeout 30000 ms, with centering enabled RUNNING
+19:47:41.976 [WARN] scrollUntilVisible: Error: ElementNotFound: Element not found: Id matching regex: day-2026-12-05
+19:47:41.985 Swiping UP from center
+19:47:45.995 [WARN] ... Element not found: Id matching regex: day-2026-12-05
+19:47:46.004 Swiping UP from center
+   ... eight more looks and swipes, 19:47:50.152 to 19:48:11.387
+19:48:13.715 [ERROR] CommandFailed: No visible element found: id: day-2026-12-05
+
+   The first look, 0.9 s after the editor opened, found no day-2026-12-05.
+   That day is six days from today and on screen as the list opens: with the
+   list in, the same scroll finds it at its first look, wholly visible, and
+   takes no swipe (probes-run-2.txt: "Scrolling try count: 0 ... Element
+   bounds: Bounds(x=255, y=323, width=47, height=47) ... Visibility Percent:
+   1.0"). So at 19:47:41 the list was not there yet: the editor shows
+   "Cargando..." and no day until its first read (GET /api/native/availability)
+   is in (AvailabilityScreen.tsx: `loading ? <loadingContainer> : ...`).
+
+2. The screenshot at the failure (screenshots/step-139-scrollUntilVisible-…png,
+   7:48): the editor, its list in, at April and May 2027 - every day "Libre".
+   The list came while the first swipe was on its way, the swipe carried
+   December 2026 up out of sight, and a scroll DOWN never comes back.
+
+3. It is the case docs/e2e.md already names ("Writing flows": "The
+   availability editor shows "Loading..." and no list until its first read is
+   in ... A scrollUntilVisible begun then looks at "Loading...", and its swipe
+   goes to the list that came meanwhile", T-030; flows 27 and 64, T-223).
+   Flow 27 waits for the same MORNING_DAY with its mark before it scrolls and
+   passed in this same run; flow 89 did not wait.
+
+4. Not a lost tap: no tap is waited on here - the tap on "Marcar horas
+   ocupadas" landed (the editor is on the screenshot), and the failing step is
+   a scroll. No tap-and-see for it.
+
+5. Reproduced by order (probes-run-1.txt): the same steps with the read
+   answered two seconds late fail with the same message at the same step and
+   end on the same screen, April and May 2027.
+
+The bug the flow guards (T-250, T-256, T-258, T-261: the words) is not back:
+the run failed before reaching the editor's words; the four it had read by then
+("No estás en este ensayo", "Lo han visto: …", "¿Eliminar «…» (…)?" and "1
+participante recibirá una notificación") were right (maestro.log 178, 181,
+328, 331: each "is not visible" check SKIPPED), and after the fix the Spanish part and the German sheet read right
+too (green-after.txt).

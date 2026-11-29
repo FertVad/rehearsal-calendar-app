@@ -462,7 +462,9 @@ filled in and the calendar never asked for (T-225), flow 38 at the profile tab
 after a restart (T-234), flow 73 at a rehearsal's eye after the move, the mark
 never taken back and no request sent (T-247, `audit/evidence/T-247`), flow 89
 at a day gone's "Eliminar las marcas de este día", its alert never asked
-(T-433, `audit/evidence/T-433`).
+(T-433, `audit/evidence/T-433`), and at its tap on a day of the availability
+editor, the day never opened (T-434, in a probe of those steps,
+`audit/evidence/T-434`).
 
 It is below the app, and cannot be made to happen on demand. The rule:
 
@@ -864,7 +866,9 @@ whether it has gone, which waited seven seconds every time.
   is in, every time it is opened. A `scrollUntilVisible` begun then looks at
   "Loading...", and its swipe goes to the list that came meanwhile: the week
   it wanted goes up out of sight, and the scroll goes on down to the spring
-  (T-030; flows 27 and 64, T-223). Wait for the day with its status first
+  (T-030; flows 27 and 64, T-223; flow 89, T-434: the read came a second
+  late 2 h 44 min into a full run, and the scroll ended in May of next year;
+  `audit/evidence/T-434` plays it with the read held two seconds). Wait for the day with its status first
   (`extendedWaitUntil`, as `availability-pick-mark-day.yaml`), then scroll —
   for a day in the two weeks the editor opens on.
 - A tap the flow then waits on the result of, where a lost tap has failed a

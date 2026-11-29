@@ -1,0 +1,55 @@
+# T-434 probe, not a flow: 89 "Names and counts read right" as it was on
+# 10d7821, up to the step that failed in the full run - the scroll to
+# MORNING_DAY begun right after "Marcar horas ocupadas" - with the editor's
+# first read (GET /api/native/availability) answered two seconds late, as the
+# simulator answered it 2 h 44 min into that run. The editor shows
+# "Cargando..." and no day until then; the scroll's first look finds no day,
+# its swipe lands on the list that came meanwhile and carries MORNING_DAY up
+# out of sight, and the scroll goes on down into next year. Run from e2e/flows
+# (its subflows are relative): run-probes.mjs copies it there and removes it.
+appId: ${APP_ID}
+name: T-434 probe, the scroll before the days are in (89 as on 10d7821)
+onFlowComplete:
+  - runScript:
+      file: ../scripts/release-answers.js
+      env:
+        MAIL_URL: ${MAIL_URL}
+---
+- runFlow:
+    file: ../subflows/sign-in.yaml
+    env:
+      EMAIL: ${KABANIKHA_EMAIL}
+- extendedWaitUntil:
+    visible:
+      id: calendar-filter
+    timeout: 30000
+- runFlow:
+    file: ../subflows/tap-and-see.yaml
+    env:
+      TAP_ID: tab-create
+      SEE: "Marcar horas ocupadas"
+      WAIT_MS: "5000"
+- runScript:
+    file: ../scripts/hold-answers.js
+    env:
+      MAIL_URL: ${MAIL_URL}
+      METHOD: GET
+      PATH: "/native/availability$"
+      MS: "2000"
+- tapOn: "Marcar horas ocupadas"
+# From here on, 89 of 10d7821 word for word.
+- scrollUntilVisible:
+    element:
+      id: day-${MORNING_DAY}
+    direction: DOWN
+    centerElement: true
+    timeout: 30000
+- runFlow:
+    file: ../subflows/day-in-reach.yaml
+    env:
+      DAY: ${MORNING_DAY}
+- tapOn:
+    id: day-${MORNING_DAY}
+- extendedWaitUntil:
+    visible: "Los demás ven estas horas .*"
+    timeout: 10000

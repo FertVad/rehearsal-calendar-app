@@ -1,0 +1,43 @@
+T-434: the two probes, second run (29.11.2026 20:46; node audit/evidence/T-434/run-probes.mjs;
+Maestro artifacts e2e/out/artifacts/2026-11-29_204624). probe-days-first.yaml
+with the tap on the day through tap-and-see.yaml, as flow 89 now has it.
+
+[e2e] installing the Debug app and running the flows
+
+Waiting for flows to complete...
+[Passed] T-434 probe, the scroll before the days are in (89 as on 10d7821) (1m 9s)
+[Passed] T-434 probe, the days first, then the scroll (89 after T-434) (58s)
+
+2/2 Flows Passed in 2m 6s
+
+[e2e] taps taken again (tap-and-see.yaml): 0
+[probe] e2e/flows/89-probe-scroll-before-the-days.yaml removed
+[probe] e2e/flows/89-probe-days-first.yaml removed
+
+The old steps passed this time, with the same two seconds on the read - and
+that is the instability, in one pair of runs. What decides is how long
+Maestro's tap on "Marcar horas ocupadas" takes to call the screen settled,
+which the flow does not control:
+
+                                run 1 (red)     run 2 (green)    the full run of 10d7821 (red, no hold)
+Tap ... RUNNING                 20:29:41.070    20:47:59.412     19:47:39.638
+Tap ... COMPLETED               20:29:42.632    20:48:03.168     19:47:41.049
+  the tap took                  1.6 s           3.8 s            1.4 s
+the scroll's first look         no day, swipe   the day, whole   no day, swipe
+
+Run 2, the old steps (maestro.log 222-236):
+
+20:47:59.410 Run ../scripts/hold-answers.js COMPLETED
+20:47:59.412 Tap on "Marcar horas ocupadas" RUNNING
+20:48:03.168 Tap on "Marcar horas ocupadas" COMPLETED                  (the read, two seconds late, was in by then)
+20:48:03.170 Scrolling DOWN until id: day-${MORNING_DAY} is visible ... RUNNING
+20:48:03.632 scrollUntilVisible: Scrolling try count: 0, DeviceWidth: 393, DeviceWidth: 852
+20:48:03.633 scrollUntilVisible: Element bounds: Bounds(x=255, y=323, width=47, height=47)
+20:48:03.640 scrollUntilVisible: Visibility Percent: 1.0
+20:48:03.652 Scrolling DOWN ... COMPLETED
+
+A scroll begun while the editor still loads fails; one begun after passes
+without a swipe. The old steps left which of the two to the tap's settle time
+and the server's answer time; the new ones wait for the day itself (up to 30 s,
+the wait flows 27 and 64 have had since T-030 and T-223), so the scroll always
+begins on the list.

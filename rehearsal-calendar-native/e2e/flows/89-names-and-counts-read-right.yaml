@@ -132,9 +132,21 @@ tags:
       SEE: "Marcar horas ocupadas"
       WAIT_MS: "5000"
 - tapOn: "Marcar horas ocupadas"
+# The days are read before the list is scrolled (T-434, as T-030): the editor
+# shows "Cargando..." and no day until its first read is in. In the full run
+# of 10d7821 the scroll began 0.9 s after the tap, found no day, and its swipe
+# went to the list that came meanwhile: MORNING_DAY, six days on and in view
+# as the list opens, went up out of sight and the scroll ran on to May 2027.
+# Her hour from the calendar makes the day "Parcial".
+- extendedWaitUntil:
+    visible:
+      id: day-${MORNING_DAY}
+      text: ".*, Parcial"
+    timeout: 30000
 - scrollUntilVisible:
     element:
       id: day-${MORNING_DAY}
+      text: ".*, Parcial"
     direction: DOWN
     centerElement: true
     timeout: 30000
@@ -142,11 +154,16 @@ tags:
     file: ../subflows/day-in-reach.yaml
     env:
       DAY: ${MORNING_DAY}
-- tapOn:
-    id: day-${MORNING_DAY}
-- extendedWaitUntil:
-    visible: "Los demás ven estas horas .*"
-    timeout: 10000
+# The simulator lost this tap in T-434's probe of these steps (backboardd's
+# two touch states for one digitizer at 20:31:12.536, audit/evidence/T-434),
+# so it goes through tap-and-see: a second tap comes only if the first opened
+# no day.
+- runFlow:
+    file: ../subflows/tap-and-see.yaml
+    env:
+      TAP_ID: day-${MORNING_DAY}
+      SEE: "Los demás ven estas horas .*"
+      WAIT_MS: "10000"
 - runFlow:
     when:
       notVisible: "Los demás ven estas horas cuando buscan un horario\\..*"
