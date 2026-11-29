@@ -1,0 +1,28 @@
+T-433: flow 89 "Names and counts read right" with the tap the simulator lost on ac6c57c left out
+(probe-without-the-lost-tap.yaml, run as e2e/flows/89-probe-no-tap.yaml on ac6c57c,
+29.11.2026 16:07; npm run e2e -- e2e/flows/89-probe-no-tap.yaml; run-probe.mjs does
+the copy, the run and the removal. The first try was cut at ten minutes while the
+app was being built - its native inputs had changed - before any flow ran.)
+
+[e2e] installing the Debug app and running the flows
+
+Waiting for flows to complete...
+[Failed] Names and counts read right, the lost tap left out (1m 20s) (Assertion is false: "¿Eliminar (las marcas|datos)\?" is visible)
+
+1/1 Flow Failed
+
+[e2e] taps taken again (tap-and-see.yaml): 0
+[e2e] Safaris replaced, their home inaccessible (open-in-safari.yaml): 0
+[e2e] Safari launches: 0, tabs restored: 0 (fresh-safari.yaml)
+
+The red run of ac6c57c (full-e2e-ac6c57c-2026-11-29T13-42-32-661Z):
+[Failed] Names and counts read right (2m 6s) (Assertion is false: "¿Eliminar (las marcas|datos)\?" is visible)
+
+The same assertion, at the same step: with the tap taken or not, the screen is
+the same - the editor on the day gone, its button there, no alert. (The probe
+goes straight to the editor, without the rehearsal's details before it and the
+MORNING_DAY note, so it is shorter.) Maestro artifacts of the probe:
+e2e/out/artifacts/2026-11-29_160739.
+
+A lost tap cannot be had on demand (docs/e2e.md, "A lost tap"), so this and the
+device log of the red run (red-run-lost-tap.txt) are the "red before".

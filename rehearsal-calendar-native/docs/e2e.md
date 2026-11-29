@@ -460,7 +460,9 @@ the registration form's first "Show password", so the second went to the same
 eye and the repeat stayed hidden (T-223), flow 59 at "Sign In", the form left
 filled in and the calendar never asked for (T-225), flow 38 at the profile tab
 after a restart (T-234), flow 73 at a rehearsal's eye after the move, the mark
-never taken back and no request sent (T-247, `audit/evidence/T-247`).
+never taken back and no request sent (T-247, `audit/evidence/T-247`), flow 89
+at a day gone's "Eliminar las marcas de este día", its alert never asked
+(T-433, `audit/evidence/T-433`).
 
 It is below the app, and cannot be made to happen on demand. The rule:
 

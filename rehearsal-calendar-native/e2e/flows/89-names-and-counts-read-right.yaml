@@ -193,11 +193,17 @@ tags:
             TOP: "0.07"
             BOTTOM: "0.95"
       # Its alert asks "¿Eliminar las marcas?", not "¿Eliminar datos?", and
-      # says the day is gone (T-256); whole, and left.
-      - tapOn: ".*Eliminar (las marcas de este día|datos de esta fecha).*"
-      - extendedWaitUntil:
-          visible: "¿Eliminar (las marcas|datos)\\?"
-          timeout: 10000
+      # says the day is gone (T-256); whole, and left. The simulator lost
+      # this tap once (T-433, the full run of ac6c57c: backboardd's two
+      # touch states for one digitizer, audit/evidence/T-433), so it goes
+      # through tap-and-see: a second tap finds the button only if the first
+      # brought no alert, and the alert covers it if the first landed late.
+      - runFlow:
+          file: ../subflows/tap-and-see.yaml
+          env:
+            TAP: ".*Eliminar (las marcas de este día|datos de esta fecha).*"
+            SEE: "¿Eliminar (las marcas|datos)\\?"
+            WAIT_MS: "10000"
       - waitForAnimationToEnd
       - takeScreenshot: 89-delete-marks-alert-es
       - runFlow:
