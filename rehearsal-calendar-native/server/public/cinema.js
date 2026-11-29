@@ -22,10 +22,20 @@ if (!reduced) {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   } catch (e) { renderer = null; }
 }
-if (!renderer) {
-  document.documentElement.classList.add('no-3d');
+// The page arrives readable (`no-3d` in the markup); lang.js, in <head>, has
+// put it in `cinema-wait`: the scene's layout with only the first screen
+// shown. From here it is `cinema-start` until the first frame has faded the
+// copies itself, and back to `no-3d` whenever the scene will not run —
+// including when lang.js already gave up waiting and the reader is in the
+// readable page: it is not taken from under them.
+const mode = document.documentElement.classList;
+const readable = () => { mode.remove('cinema-wait', 'cinema-start'); mode.add('no-3d'); };
+if (!renderer || mode.contains('no-3d')) {
+  readable();
 } else {
-  start(renderer);
+  mode.remove('cinema-wait');
+  mode.add('cinema-start');
+  try { start(renderer); } catch (e) { readable(); throw e; }
 }
 
 function start(renderer) {
@@ -1283,6 +1293,8 @@ function start(renderer) {
     placeLabel(onceLabel, smooth(.3, .37, pp) * (1 - smooth(.5, .56, pp)), W, H);
     placeLabel(allLabel, smooth(.72, .8, pp) * (1 - smooth(.0, .12, into)), W, H);
     fadeCopies(t);
+    // The copies are this frame's from here on.
+    if (mode.contains('cinema-start')) mode.remove('cinema-start');
 
     requestAnimationFrame(frame);
   }

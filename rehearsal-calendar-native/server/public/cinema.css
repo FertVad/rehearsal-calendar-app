@@ -197,7 +197,13 @@ main { position: relative; z-index: 4; }
 
 /* The words of every beat sit in one place over the scene; cinema.js shows
    the beat being scrolled and fades the rest. The sections are only the
-   distance the scroll travels. */
+   distance the scroll travels.
+   That holds only while cinema.js is fading them. The markup asks for the
+   readable page (`no-3d`, below); lang.js leaves it for this layout as
+   `cinema-wait`, cinema.js makes that `cinema-start` until its first frame,
+   and through both only the first screen is shown. */
+.cinema-wait .beat:not(.beat--hero) .beat__copy,
+.cinema-start .beat:not(.beat--hero) .beat__copy { visibility: hidden; }
 .beat__copy {
   position: fixed;
   top: 0;
