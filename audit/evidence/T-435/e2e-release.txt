@@ -21,6 +21,12 @@ the plugin's `pod 'FBSDKCoreKit', '19.0.1'` line, with no complaint of it. No
 inputs.sha256 stamp was written, so the supervisor's run starts the project
 over; its run is the one that decides.
 
+Later the same day: "with no complaint of it" proved nothing. A Podfile is
+read before anything is resolved, and the run was cut off before the
+resolution; the supervisor's run got there and CocoaPods refused the line —
+19.0.1 is not in trunk. The cause, the fix and CocoaPods' own run over the
+plugin's lines: pod-install.txt.
+
 What was checked instead, on the real 19.0.1 frameworks: frameworks-check.txt —
 RehearslyMeta.m compiles for the simulator and the device, Release and Debug,
 and links; the simulator's and Debug's objects carry no reference to the SDK.

@@ -1,0 +1,40 @@
+T-435, 01.12.2026: node --test plugins/meta-sdk/__tests__/meta-sdk.test.mjs
+(from rehearsal-calendar-native), the test of this fix over the plugin of
+5165a430 — the one whose Podfile stopped the supervisor's `pod install`:
+
+  [!] CocoaPods could not find compatible versions for pod "FBSDKCoreKit":
+    In Podfile:
+      FBSDKCoreKit (= 19.0.1)
+  None of your spec sources contain a spec satisfying the dependency: `FBSDKCoreKit (= 19.0.1)`.
+
+✖ the Podfile has FBSDKCoreKit alone, at one exact version of 19 (8.824458ms)
+✔ the Meta frameworks lose their arm64e slice as the Pods are installed (1.349083ms)
+✔ Info.plist names the app to Meta and asks for the install and the launch only (14.464708ms)
+✔ nothing the events do not need: no fb… scheme, no query schemes, no ad network list, no tracking prompt (4.08075ms)
+✔ the generated app target compiles the module once (1.699541ms)
+✔ the SDK is started in one place, and only past the refusals (8.182916ms)
+✔ nothing about the person goes to the SDK: no user id, no user data, no events of the app's own (152.543792ms)
+✔ the app's own privacy manifest says nothing of the SDK's: FBSDKCoreKit brings its own (0.982667ms)
+ℹ tests 8
+ℹ pass 7
+ℹ fail 1
+
+✖ the Podfile has FBSDKCoreKit alone, at one exact version of 19 (8.824458ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    [
+      [
+  -     'FBSDKCoreKit_Basics',
+  -     ", :podspec => 'meta-sdk/FBSDKCoreKit_Basics.podspec.json'"
+  -   ],
+  -   [
+  -     'FBAEMKit',
+  -     ", :podspec => 'meta-sdk/FBAEMKit.podspec.json'"
+  -   ],
+  -   [
+        'FBSDKCoreKit',
+  +     ", '19.0.1'"
+  -     ", :podspec => 'meta-sdk/FBSDKCoreKit.podspec.json'"
+      ]
+    ]

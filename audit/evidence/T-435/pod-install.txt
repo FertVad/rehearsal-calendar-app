@@ -1,0 +1,148 @@
+T-435, 01.12.2026: why the supervisor's `pod install` stopped at 5165a430, and
+the same step after the fix. Commands from rehearsal-calendar-native.
+
+== 1. The cause: 19.0.1 is not in CocoaPods' trunk
+
+$ node ../audit/evidence/T-435/pod-versions.mjs FBSDKCoreKit 19.0.1
+200 https://cdn.cocoapods.org/all_pods_versions_9_b_5.txt
+FBSDKCoreKit: 156 versions
+11.0.0 … 18.0.0 18.0.1 18.0.2 18.0.3 18.1.0 18.1.1 19.0.0 4.0.1 … 9.3.0
+404 https://cdn.cocoapods.org/Specs/9/b/5/FBSDKCoreKit/19.0.1/FBSDKCoreKit.podspec.json
+
+FBSDKCoreKit_Basics (all_pods_versions_5_4_9.txt, 44 versions) and FBAEMKit
+(all_pods_versions_6_f_6.txt, 42 versions) end at 19.0.0 as well. 19.0.0's
+podspec is there (200), its source still
+github.com/facebook/facebook-ios-sdk/releases/download/v19.0.0/FacebookSDK_Dynamic.xcframework.zip.
+
+The release v19.0.1 is on GitHub (tag, podspecs, archives); the pods were not
+pushed. The b52b0f9e session read the version in the SDK's repository and in
+its releases, never in trunk, and its `pod install` was cut off before the
+resolution (e2e-release.txt) — so nothing had asked CocoaPods.
+
+== 2. Why not 19.0.0, which trunk has
+
+$ node ../audit/evidence/T-435/compare-tags.mjs <compare v19.0.0...v19.0.1> FBSDKBasicUtility.m FBSDKAppEvents.m
+815c57c97 2026-10-29T23:27:58Z Revert "Make anonymous id more readily available"
+…
+=== FBSDKCoreKit_Basics/FBSDKCoreKit_Basics/FBSDKBasicUtility.m
+-+ (void)load
+-{
+-  [self.class persistNewAnonymousIDIfNeeded];
+-}
+…
+-+ (void)persistNewAnonymousIDIfNeeded
+-{
+-  os_unfair_lock_lock(&g_anonymousIDLock);
+-  if (![self.class anonymousIDFileExists]) {
+-    [self.class persistAnonymousID:[self.class generateAnonymousID]];
+-  }
+
+(lines with "-" are 19.0.0's.) In 19.0.0 the class's +load runs as dyld loads
+FBSDKCoreKit_Basics.framework — in every launch, Debug, simulator, a closed
+storefront — and writes Meta's anonymous id ("XZ" + a UUID,
+com-facebook-sdk-PersistedAnonymousID.json) to the device before any code of
+the app. That is the identifier the task forbids without the decision first
+(п. 3). 19.0.1 took it back: CHANGELOG.md, "## 19.0.1": "Reverted the 19.0.0
+change that created the anonymous ID at app launch. It is again created when
+App Events is first used." So the version stays 19.0.1, and it comes by
+podspecs of the plugin's own.
+
+== 3. The archive the podspecs name, and its checksum
+
+$ node ../audit/evidence/T-435/fetch-archive.mjs e2e/out/t435/archive .
+https://github.com/meta/facebook-ios-sdk/releases/download/v19.0.1/FacebookSDK_Dynamic.xcframework.zip
+49100212 bytes
+sha1 27ff0783d9d93525ff44042ab3e109b0a2117168
+the podspecs' 27ff0783d9d93525ff44042ab3e109b0a2117168: the same
+
+The same sha1 is in FBSDKCoreKit.podspec 52, FBSDKCoreKit_Basics.podspec 51 and
+FBAEMKit.podspec 50 at the tag v19.0.1. (Two commands: 45 KB/s here.)
+
+== 4. Red: CocoaPods over the Podfile line of 5165a430
+
+$ node ../audit/evidence/T-435/check-pods.mjs e2e/out/t435/pods-trunk . --trunk
+The Podfile of this check:
+platform :ios, '15.1'
+install! 'cocoapods', :integrate_targets => false
+target 'Check' do
+  pod 'FBSDKCoreKit', '19.0.1'
+  post_install do |installer|
+    …
+$ pod install   (exit 31, 2 s)
+Analyzing dependencies
+[!] CocoaPods could not find compatible versions for pod "FBSDKCoreKit":
+  In Podfile:
+    FBSDKCoreKit (= 19.0.1)
+
+None of your spec sources contain a spec satisfying the dependency: `FBSDKCoreKit (= 19.0.1)`.
+
+The supervisor's message and its exit code, 31.
+
+== 5. Green: CocoaPods over the lines the plugin writes now
+
+$ node ../audit/evidence/T-435/check-pods.mjs e2e/out/t435/pods . e2e/out/t435/archive/FacebookSDK_Dynamic.xcframework.zip
+FBAEMKit.podspec.json: 19.0.1, https://github.com/meta/facebook-ios-sdk/releases/download/v19.0.1/FacebookSDK_Dynamic.xcframework.zip, sha1 27ff0783d9d93525ff44042ab3e109b0a2117168
+FBSDKCoreKit.podspec.json: 19.0.1, https://github.com/meta/facebook-ios-sdk/releases/download/v19.0.1/FacebookSDK_Dynamic.xcframework.zip, sha1 27ff0783d9d93525ff44042ab3e109b0a2117168
+FBSDKCoreKit_Basics.podspec.json: 19.0.1, https://github.com/meta/facebook-ios-sdk/releases/download/v19.0.1/FacebookSDK_Dynamic.xcframework.zip, sha1 27ff0783d9d93525ff44042ab3e109b0a2117168
+for this check the address is file://…/e2e/out/t435/archive/FacebookSDK_Dynamic.xcframework.zip
+CocoaPods 1.16.2; the generated Podfile's lines for Meta's pods:
+  pod 'FBSDKCoreKit_Basics', :podspec => 'meta-sdk/FBSDKCoreKit_Basics.podspec.json'
+  pod 'FBAEMKit', :podspec => 'meta-sdk/FBAEMKit.podspec.json'
+  pod 'FBSDKCoreKit', :podspec => 'meta-sdk/FBSDKCoreKit.podspec.json'
+
+$ pod install   (exit 0, 11 s)
+Analyzing dependencies
+Fetching podspec for `FBAEMKit` from `meta-sdk/FBAEMKit.podspec.json`
+Fetching podspec for `FBSDKCoreKit` from `meta-sdk/FBSDKCoreKit.podspec.json`
+Fetching podspec for `FBSDKCoreKit_Basics` from `meta-sdk/FBSDKCoreKit_Basics.podspec.json`
+Downloading dependencies
+Installing FBAEMKit (19.0.1)
+Installing FBSDKCoreKit (19.0.1)
+Installing FBSDKCoreKit_Basics (19.0.1)
+Generating Pods project
+Skipping User Project Integration
+Pod installation complete! There are 3 dependencies from the Podfile and 3 total pods installed.
+
+Podfile.lock:
+PODS:
+  - FBAEMKit (19.0.1):
+    - FBSDKCoreKit_Basics (= 19.0.1)
+  - FBSDKCoreKit (19.0.1):
+    - FBAEMKit (= 19.0.1)
+    - FBSDKCoreKit_Basics (= 19.0.1)
+  - FBSDKCoreKit_Basics (19.0.1)
+
+DEPENDENCIES:
+  - FBAEMKit (from `meta-sdk/FBAEMKit.podspec.json`)
+  - FBSDKCoreKit (from `meta-sdk/FBSDKCoreKit.podspec.json`)
+  - FBSDKCoreKit_Basics (from `meta-sdk/FBSDKCoreKit_Basics.podspec.json`)
+
+Pods/, the frameworks and their architectures after post_install:
+  Pods/FBAEMKit: XCFrameworks; XCFrameworks: FBAEMKit.xcframework
+    ios-arm64_arm64e: arm64; MinimumOSVersion 15.0; PrivacyInfo.xcprivacy there
+    ios-arm64_arm64e_x86_64-maccatalyst: x86_64 arm64 arm64e
+    ios-arm64_x86_64-simulator: x86_64 arm64; MinimumOSVersion 15.0; PrivacyInfo.xcprivacy there
+  Pods/FBSDKCoreKit: XCFrameworks; XCFrameworks: FBSDKCoreKit.xcframework
+    ios-arm64_arm64e: arm64; MinimumOSVersion 15.0; PrivacyInfo.xcprivacy there
+    ios-arm64_arm64e_x86_64-maccatalyst: x86_64 arm64 arm64e
+    ios-arm64_x86_64-simulator: x86_64 arm64; MinimumOSVersion 15.0; PrivacyInfo.xcprivacy there
+  Pods/FBSDKCoreKit_Basics: XCFrameworks; XCFrameworks: FBSDKCoreKit_Basics.xcframework
+    ios-arm64_arm64e: arm64; MinimumOSVersion 15.0; PrivacyInfo.xcprivacy there
+    ios-arm64_arm64e_x86_64-maccatalyst: x86_64 arm64 arm64e
+    ios-arm64_x86_64-simulator: x86_64 arm64; MinimumOSVersion 15.0; PrivacyInfo.xcprivacy there
+  device slices that still have arm64e: 0
+
+OK
+
+What it shows. CocoaPods resolves the three pods from the plugin's podspecs
+with nothing asked of trunk, takes the release's archive and accepts it
+against the sha1 the podspecs carry (a wrong one stops the install), keeps of
+it one framework per pod in the layout the plugin's step expects
+(Pods/<pod>/XCFrameworks/<pod>.xcframework), and the step, run by CocoaPods
+itself this time, leaves the device slices arm64 alone.
+
+What it does not show. The archive came from the disk here, not from GitHub:
+the podspecs of the check differ from the plugin's in the address only, the
+file is the one of 3 (same sha1). And this is not the app's whole Podfile:
+React Native's pods are not in it, nor a build — the supervisor's e2e run is
+what decides those.

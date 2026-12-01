@@ -53,11 +53,35 @@ const settings = () => {
 
 test('the Podfile has FBSDKCoreKit alone, at one exact version of 19', () => {
   const podfile = read(ios, 'Podfile');
-  const pods = [...podfile.matchAll(/^\s*pod\s+'(FB[^']*|Facebook[^']*)'\s*,\s*'([^']*)'\s*$/gm)].map((match) => [match[1], match[2]]);
-  assert.deepEqual(pods, [['FBSDKCoreKit', '19.0.1']]);
+  const KITS = ['FBSDKCoreKit_Basics', 'FBAEMKit', 'FBSDKCoreKit'];
+  // Every line of the Podfile that names a pod of Meta's, whatever follows the name.
+  const pods = [...podfile.matchAll(/^\s*pod\s+'(FB[^']*|Facebook[^']*)'(.*)$/gm)].map((match) => [match[1], match[2].trim()]);
+  // 19.0.1 is not in CocoaPods' trunk (19.0.0 is its last there), so a bare
+  // version stops `pod install`: "None of your spec sources contain a spec
+  // satisfying the dependency". Each of the three comes by a podspec the
+  // plugin writes into the project, so nothing of Meta's is asked of trunk.
+  assert.deepEqual(pods, KITS.map((kit) => [kit, `, :podspec => 'meta-sdk/${kit}.podspec.json'`]));
   // Inside the app's target, so the app links it.
   const target = podfile.slice(podfile.indexOf("target 'Rehearsly' do"));
-  assert.match(target, /^\s*pod 'FBSDKCoreKit', '19\.0\.1'$/m);
+  assert.match(target, /^\s*pod 'FBSDKCoreKit', :podspec => 'meta-sdk\/FBSDKCoreKit\.podspec\.json'$/m);
+  // The podspecs: the release's own archive, held to its checksum, and no
+  // dependency but on each other at the same exact version.
+  const specs = Object.fromEntries(KITS.map((kit) => [kit, JSON.parse(read(ios, 'meta-sdk', `${kit}.podspec.json`))]));
+  for (const kit of KITS) {
+    const spec = specs[kit];
+    assert.equal(spec.name, kit);
+    assert.equal(spec.version, '19.0.1');
+    assert.deepEqual(spec.platforms, { ios: '15.0' }, 'the SDK\'s minimum iOS; the app\'s is 15.1');
+    assert.deepEqual(spec.source, {
+      http: 'https://github.com/meta/facebook-ios-sdk/releases/download/v19.0.1/FacebookSDK_Dynamic.xcframework.zip',
+      sha1: '27ff0783d9d93525ff44042ab3e109b0a2117168',
+    });
+    assert.equal(spec.vendored_frameworks, `XCFrameworks/${kit}.xcframework`);
+  }
+  assert.deepEqual(specs.FBSDKCoreKit_Basics.dependencies, undefined);
+  assert.deepEqual(specs.FBAEMKit.dependencies, { FBSDKCoreKit_Basics: ['19.0.1'] });
+  assert.deepEqual(specs.FBSDKCoreKit.dependencies, { FBSDKCoreKit_Basics: ['19.0.1'], FBAEMKit: ['19.0.1'] });
+  assert.deepEqual(fs.readdirSync(path.join(ios, 'meta-sdk')).sort(), KITS.map((kit) => `${kit}.podspec.json`).sort());
   assert.doesNotMatch(podfile, /FBSDKLoginKit|FBSDKShareKit|FBSDKGamingServicesKit|FacebookLogin|FacebookShare|fbsdk-next/);
   const packages = JSON.parse(read(ROOT, 'package.json'));
   assert.equal(Object.keys({ ...packages.dependencies, ...packages.devDependencies }).filter((name) => /fbsdk|facebook/i.test(name)).length, 0,

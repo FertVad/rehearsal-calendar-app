@@ -24,6 +24,35 @@ repository's root; line numbers are that commit's.
   `s.dependency 'FBSDKCoreKit_Basics'`, `s.ios.dependency 'FBAEMKit'`. No Login,
   Share or GamingServices.
 
+### Where CocoaPods gets it: not from trunk
+
+- CocoaPods' trunk does not have 19.0.1 (read on 01.12.2026, `pod-versions.mjs`):
+  `cdn.cocoapods.org/all_pods_versions_9_b_5.txt`, the line of `FBSDKCoreKit`
+  ends "… 18.1.0 18.1.1 19.0.0"; `…/Specs/9/b/5/FBSDKCoreKit/19.0.1/FBSDKCoreKit.podspec.json`
+  is 404, `…/19.0.0/…` is 200. `FBSDKCoreKit_Basics` and `FBAEMKit` the same.
+  "The last 19.x" above was read in the SDK's repository and its releases; the
+  supervisor's `pod install` was the first to ask CocoaPods, and stopped:
+  "None of your spec sources contain a spec satisfying the dependency:
+  `FBSDKCoreKit (= 19.0.1)`".
+- 19.0.0 is not taken instead. `CHANGELOG.md` (main) 30–32, "## 19.0.1":
+  "Reverted the 19.0.0 change that created the anonymous ID at app launch. It
+  is again created when App Events is first used." The compare
+  `v19.0.0...v19.0.1` (`api.github.com/repos/meta/facebook-ios-sdk/compare/…`,
+  `compare-tags.mjs`), commit `815c57c97` "Revert "Make anonymous id more
+  readily available"": 19.0.0's `FBSDKCoreKit_Basics/FBSDKCoreKit_Basics/FBSDKBasicUtility.m`
+  had "+ (void)load { [self.class persistNewAnonymousIDIfNeeded]; }" — run by
+  dyld as the framework is loaded, before any code of the app, whatever the
+  build and the storefront. "Nothing happens before the start" below is true
+  of 19.0.1 and was not of 19.0.0.
+- So the plugin writes the podspecs itself (`ios/meta-sdk/`), with what the
+  SDK's say at the tag: `FBSDKCoreKit.podspec` 50–56, `FBSDKCoreKit_Basics.podspec`
+  47–53 (`s.library = 'z'`, no dependency), `FBAEMKit.podspec` 48–53
+  (`s.dependency 'FBSDKCoreKit_Basics'`) — one archive for the three,
+  "https://github.com/meta/facebook-ios-sdk/releases/download/v#{s.version}/FacebookSDK_Dynamic.xcframework.zip",
+  "sha1: '27ff0783d9d93525ff44042ab3e109b0a2117168'". The archive downloaded
+  here has that sha1, and CocoaPods installs the three from these podspecs:
+  `pod-install.txt`.
+
 ### The arm64e slice (facebook-ios-sdk #3997)
 
 - `CHANGELOG.md` on the `main` branch as of 01.12.2026 (the note is later

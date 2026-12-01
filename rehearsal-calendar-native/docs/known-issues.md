@@ -504,9 +504,19 @@ lipo -archs "<archive>.xcarchive/Products/Applications/Rehearsly.app/Frameworks/
 ```
 
 Anything but `arm64` alone must not be submitted. Checked here on the released
-frameworks, not on an archive (`audit/evidence/T-435/frameworks-check.txt`):
+frameworks and in CocoaPods' own run over the plugin's Podfile lines, not on
+an archive (`audit/evidence/T-435/frameworks-check.txt`, `pod-install.txt`):
 `pod install` and a build of the whole app do not fit a ten-minute command on
 this Mac (`audit/evidence/T-435/e2e-release.txt`).
+
+**The pods are not in CocoaPods' trunk.** 19.0.1 exists as a GitHub release
+only (trunk's last is 19.0.0), so the plugin writes its own podspecs into
+`ios/meta-sdk/` and the Podfile names the three pods by `:podspec`; each
+downloads the release's 49 MB archive from GitHub and holds it to its sha1.
+A build machine without access to `github.com/meta/facebook-ios-sdk/releases`
+stops in `pod install`. 19.0.0 from trunk is not a substitute — it writes
+Meta's anonymous id at load, before the app decides anything (CLAUDE.md,
+"Where the pods come from").
 
 **Also not checked here:** the app on a phone with the SDK started. The
 module's Release code for a device compiles and links against the 19.0.1
