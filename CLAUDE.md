@@ -725,6 +725,8 @@ The page is in Russian only, no language switch (the owner, 26.11.2026; T-419): 
 
 **What 016 records** (`services/usage/`): the session check (`authenticateToken`) writes the day in the person's zone with the `X-App-Build` build — once a day per person per instance, never failing the request, nothing on 401/403/426. The invite page counts after it is sent (not HEAD, a malformed code or a link preview); `GET /api/native/invite/:code` counts an app opening; a join counts inside its transaction. No IP, nothing linking a count to a person. Rows older than 13 months are deleted when the admin opens and at most hourly on a write — there is no scheduler. Before 016 is applied all of it logs once and does nothing.
 
+**The invite page's App Store button** (`server/routes/invitePage.js`, T-437) leads by Apple's campaign link, `https://apps.apple.com/app/apple-store/id6830809401?pt=129331369&ct=invite&mt=8` (`pt` the developer account, `ct` the campaign, `mt` the media type; the landing page's is `ct=landing`). It is one link for everyone — nothing of the person, the invitation or the request goes into it. Apple counts the installs and shows them in App Store Connect → Analytics → Campaigns (after 24 hours, from five); nothing comes to the server. The Smart App Banner on the same page carries no campaign: Apple's page on the banner names `app-id` and `app-argument` only (`audit/evidence/T-437/SOURCES.md`).
+
 **Auth**: `server/middleware/adminAuth.js` — bcrypt password login → JWT token (24h expiry)
 - Set `ADMIN_PASSWORD_HASH` (bcrypt hash, recommended) or `ADMIN_PASSWORD` (plaintext, legacy)
 - Generate hash: `node -e "import('bcrypt').then(b => b.default.hash('yourpassword', 10).then(console.log))"`
