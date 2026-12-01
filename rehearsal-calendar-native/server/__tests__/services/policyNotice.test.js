@@ -259,6 +259,31 @@ describe('the notice', () => {
     expect(message.text).not.toMatch(/<[a-z]|\$\{|undefined/);
   });
 
+  // What makes the change material to the reader: Meta is not a contractor of
+  // ours, it uses what it receives for its own advertising and may tie it to a
+  // person. The notice says so in the policy's own words — each phrase below
+  // must stand both in the email and in that language's part of the policy.
+  const OWN_USE = {
+    en: ['for its own purposes', 'to measure, target and deliver ads', 'connect what it receives with a person who uses Facebook or Instagram'],
+    ru: ['в собственных целях', 'оценивать, подбирать и показывать рекламу', 'связать полученное с человеком, который пользуется Facebook или Instagram'],
+    es: ['para sus propios fines', 'medir, segmentar y mostrar anuncios', 'asociar lo que recibe con una persona que use Facebook o Instagram'],
+    de: ['für eigene Zwecke', 'um Werbung zu messen, auszurichten und auszuspielen', 'das Erhaltene einer Person zuordnen, die Facebook oder Instagram nutzt'],
+  };
+
+  test.each(['en', 'ru', 'es', 'de'])('%s says that Meta also uses what it receives for its own purposes, as the policy does', async (lang) => {
+    const { policyChangeMessage } = await import('../../services/email/messages.js');
+    const { text } = policyChangeMessage({ to: 'someone@people.invalid', locale: lang });
+    const page = readFileSync(fileURLToPath(new URL('../../public/privacy.html', import.meta.url)), 'utf8');
+    const start = page.indexOf(`<h2 id="meta-${lang}"`);
+    expect(start).toBeGreaterThan(-1);
+    const next = page.indexOf('<h2', start + 1);
+    const section = page.slice(start, next === -1 ? undefined : next).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    for (const phrase of OWN_USE[lang]) {
+      expect(text).toContain(phrase);
+      expect(section).toContain(phrase);
+    }
+  });
+
   test('each language has its own text', async () => {
     const { policyChangeMessage } = await import('../../services/email/messages.js');
     const texts = ['en', 'ru', 'es', 'de'].map((locale) => policyChangeMessage({ to: 'a@people.invalid', locale }).text);

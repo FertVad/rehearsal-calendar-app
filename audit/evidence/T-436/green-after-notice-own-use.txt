@@ -1,0 +1,34 @@
+T-436, review round: after the paragraph on Meta's own use was added to the
+four emails, "измерять" became "оценивать" in the Russian policy and the German
+equal-protection sentence was reordered ("Jeder dieser Dienste außer Meta, …").
+
+$ cd rehearsal-calendar-native/server && NODE_OPTIONS=--experimental-vm-modules npx jest __tests__/services/policyNotice.test.js __tests__/routes/privacyPage.test.js __tests__/routes/privacyProcessors.test.js
+
+Test Suites: 2 passed, 2 total
+Tests:       194 passed, 194 total
+Snapshots:   0 total
+Time:        4.112 s
+
+(Two suites for three paths: privacyProcessors.test.js lies in __tests__/utils.)
+
+$ NODE_OPTIONS=--experimental-vm-modules npx jest __tests__/utils/privacyProcessors.test.js
+
+Test Suites: 1 passed, 1 total
+Tests:       12 passed, 12 total
+
+$ NODE_OPTIONS=--experimental-vm-modules npx jest __tests__/services __tests__/routes
+
+Test Suites: 62 passed, 62 total
+Tests:       1155 passed, 1155 total
+
+$ npx eslint services/email/messages.js __tests__/services/policyNotice.test.js __tests__/routes/privacyPage.test.js
+(no output)
+
+Before the German wording was followed by the older test of T-269 (E11,
+privacyPage.test.js "the equal-protection promise covers the providers that
+receive data from us", de), that one test failed on the new sentence: its
+pattern was /Jeder dieser Dienste, der deine Daten von uns erhält/ and is now
+/Jeder dieser Dienste außer Meta, der deine Daten von uns erhält/.
+
+Not done here: the reading by native editors (natives-brief.md). This session
+has no second reader to give the texts to.

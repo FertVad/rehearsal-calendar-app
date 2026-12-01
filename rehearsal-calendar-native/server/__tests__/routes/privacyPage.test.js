@@ -393,7 +393,7 @@ const META = {
     storefront: /das Land oder die Region deines App-Store-Accounts, nicht dein Aufenthaltsort/,
     own: /nutzt Meta das Erhaltene für eigene Zwecke/, notProvider: /Meta gehört nicht zu den Diensten in der Liste oben/,
     stop: [/Die App hat dafür keinen Schalter/, /Wenn du die App von deinem Gerät löschst, endet die Übermittlung/, /Das Löschen deines Rehearsly-Kontos beendet sie nicht/],
-    recipient: /kein Dienstleister wie die anderen/, exceptMeta: /schützt sie – mit Ausnahme von Meta –/,
+    recipient: /kein Dienstleister wie die anderen/, exceptMeta: /Jeder dieser Dienste außer Meta, der deine Daten von uns erhält,/,
     signIn: /Meta erhält nichts davon/, statistics: /nichts davon geht an Meta/ },
 };
 const META_TERMS = 'https://www.facebook.com/legal/terms/businesstools';
@@ -858,7 +858,7 @@ const FACTS = {
     ipEveryRequest: /anderen Anfragen zu deinem Konto/,
     counters: /Zwei Anfragezähler, die mit deinem Konto verknüpft sind/,
     seenByRehearsal: /für die Probe eingeteilt sind/,
-    fromUs: /Jeder dieser Dienste, der deine Daten von uns erhält/,
+    fromUs: /Jeder dieser Dienste außer Meta, der deine Daten von uns erhält/,
     appleKeeps: /Wie bei Google löscht das nicht, was wir bereits gespeichert haben/,
   },
 };
