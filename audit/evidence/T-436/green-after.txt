@@ -1,0 +1,64 @@
+T-436 — after the change, 01.12.2026 (Node 22, this worktree)
+
+1. The policy and the other public pages
+$ cd rehearsal-calendar-native/server && NODE_OPTIONS=--experimental-vm-modules npx jest __tests__/routes/privacyPage.test.js __tests__/utils/privacyProcessors.test.js __tests__/utils/legalPageLanguage.test.js __tests__/utils/privacyWeekends.test.js __tests__/routes/supportPage.test.js __tests__/routes/staticCache.test.js
+PASS __tests__/utils/privacyProcessors.test.js
+PASS __tests__/utils/privacyWeekends.test.js
+PASS __tests__/utils/legalPageLanguage.test.js
+PASS __tests__/routes/supportPage.test.js
+PASS __tests__/routes/staticCache.test.js
+PASS __tests__/routes/privacyPage.test.js
+Test Suites: 6 passed, 6 total
+Tests:       298 passed, 298 total
+(Before: red-before-policy.txt, 28 failed. The Russian list item and one
+Spanish and two Russian phrases were reworded after this run, with the test's
+pattern for the Russian item; the full run below is after them.)
+
+2. The notice and its script
+$ NODE_OPTIONS=--experimental-vm-modules npx jest __tests__/services/policyNotice.test.js --silent
+Test Suites: 1 passed, 1 total
+Tests:       25 passed, 25 total
+
+3. Mutation: "once" taken out of services/email/policyNotice.js — the line that
+skips a person the ledger has as sent was made to match nothing
+(`before?.outcome === 'sent-MUTATION'`), the tests run, the line put back.
+$ NODE_OPTIONS=--experimental-vm-modules npx jest __tests__/services/policyNotice.test.js
+    ✕ a second run writes to nobody (18 ms)
+    ✕ an account created after the first run is the only one the second writes to (17 ms)
+    ✕ a refusal is not recorded: the next run writes to those people, and only to them (17 ms)
+    ✕ no answer: retried under the same key within 23 hours, left alone after — the provider may have sent it (16 ms)
+Tests:       4 failed, 21 passed, 25 total
+
+4. Every server test
+$ NODE_OPTIONS=--experimental-vm-modules npx jest --silent
+FAIL __tests__/startup/runtimeStartup.test.js (32.652 s)
+Test Suites: 1 failed, 100 passed, 101 total
+Tests:       8 failed, 1660 passed, 1668 total
+
+The one failing suite is not this change. Its eight tests copy the server into a
+temporary folder with an .env of the fixture's own and start it with
+SERVER_ENV_FILE pointing there; in this session the operating system refuses
+any read of a file named .env (the task's note: "Чтение .env и ключей запрещено
+самой ОС"), so the copy stops in config/env.js:
+
+    FAILED Error: Unable to load the explicitly selected server environment file
+        at file:///private/var/folders/…/T/r2-entrypoint-ojav4h/server/config/env.js:16:27
+
+(read by importing the copied server.js in a child process with the fixture's
+SERVER_ENV_FILE). The suite's three tests that need no such file pass. The
+server's own files that suite copies were changed here in one place only,
+services/email/messages.js, which every email route's tests load and pass.
+For the supervisor's run, outside this restriction.
+
+5. Unused code and lint
+$ cd rehearsal-calendar-native && npm run check:dead
+> knip --no-progress && knip --no-progress --production
+(no findings)
+$ npm run lint
+✖ 685 problems (0 errors, 685 warnings)
+
+Not run here: the PostgreSQL checks (Docker; the supervisor's). The script's
+one query is a SELECT over native_users LEFT JOIN native_email_identities with
+no dialect-specific construct; it writes nothing to the database. No e2e flow:
+the change is the server's page, an email and a script — nothing on the app's
+screens.

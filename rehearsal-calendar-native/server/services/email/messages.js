@@ -7,6 +7,30 @@
 import { LOCALES } from '../../utils/accountInput.js';
 
 const SUPPORT = 'support@rehearsly.me';
+const POLICY = 'https://rehearsly.me/privacy';
+
+// The notice of a material change to the privacy policy (T-436): from 1.0.3
+// the app has Meta's SDK. It says what the policy's section on Meta says, in
+// short — what changes, from which version, where the policy is — and nothing
+// the policy does not. Sent once to each account by scripts/policy-notice.mjs.
+const policyChange = {
+  en: {
+    subject: 'Rehearsly’s privacy policy is changing',
+    text: `Rehearsly’s privacy policy changes with version 1.0.3 of the app.\n\nFrom that version, the app includes Meta’s SDK. It tells Meta that the app was installed and opened, so that we can see whether our ads on Facebook and Instagram lead to installs. With this, Meta receives a random identifier created for the installation, technical details of the device and the app, and your IP address. It does not receive your name, email address, account, projects, rehearsals or calendar.\n\nThe SDK is not used if the country of your App Store account is in the EU or the EEA, or is the United Kingdom, Switzerland or Russia. The app has no switch for it; deleting the app from your device stops it.\n\nThe full policy: ${POLICY}\n\nQuestions: ${SUPPORT}`,
+  },
+  ru: {
+    subject: 'Политика конфиденциальности Rehearsly меняется',
+    text: `С версии 1.0.3 приложения меняется политика конфиденциальности Rehearsly.\n\nНачиная с этой версии в приложении есть SDK компании Meta. Он сообщает Meta, что приложение установлено и открыто, — так мы понимаем, приводит ли наша реклама в Facebook и Instagram к установкам. При этом Meta получает случайный идентификатор, созданный для этой установки, технические сведения об устройстве и приложении и ваш IP-адрес. Имя, адрес почты, аккаунт, проекты, репетиции и календарь Meta не получает.\n\nSDK не используется, если страна вашей учётной записи App Store входит в ЕС или ЕЭЗ либо это Великобритания, Швейцария или Россия. Переключателя для него в приложении нет; передача прекращается, если удалить приложение с устройства.\n\nПолный текст политики: ${POLICY}\n\nВопросы: ${SUPPORT}`,
+  },
+  es: {
+    subject: 'Cambia la política de privacidad de Rehearsly',
+    text: `La política de privacidad de Rehearsly cambia con la versión 1.0.3 de la aplicación.\n\nDesde esa versión, la aplicación incluye el SDK de Meta. Comunica a Meta que la aplicación se ha instalado y se ha abierto, para que podamos saber si nuestros anuncios en Facebook e Instagram consiguen instalaciones. Con ello, Meta recibe un identificador aleatorio creado para esa instalación, datos técnicos del dispositivo y de la aplicación, y tu dirección IP. No recibe tu nombre, tu dirección de correo, tu cuenta, tus proyectos, tus ensayos ni tu calendario.\n\nEl SDK no se usa si el país de tu cuenta del App Store pertenece a la UE o al EEE, o es el Reino Unido, Suiza o Rusia. La aplicación no tiene ningún interruptor para esto; si eliminas la aplicación de tu dispositivo, el envío se detiene.\n\nLa política completa: ${POLICY}\n\nDudas: ${SUPPORT}`,
+  },
+  de: {
+    subject: 'Die Datenschutzerklärung von Rehearsly ändert sich',
+    text: `Mit Version 1.0.3 der App ändert sich die Datenschutzerklärung von Rehearsly.\n\nAb dieser Version enthält die App das SDK von Meta. Es meldet Meta, dass die App installiert und geöffnet wurde, damit wir sehen, ob unsere Anzeigen auf Facebook und Instagram zu Installationen führen. Dabei erhält Meta eine zufällige Kennung, die für diese Installation erzeugt wird, technische Angaben zu Gerät und App sowie deine IP-Adresse. Deinen Namen, deine E-Mail-Adresse, dein Konto, deine Projekte, deine Proben und deinen Kalender erhält Meta nicht.\n\nDas SDK wird nicht genutzt, wenn das Land deines App-Store-Accounts zur EU oder zum EWR gehört oder das Vereinigte Königreich, die Schweiz oder Russland ist. Die App hat dafür keinen Schalter; wenn du die App von deinem Gerät löschst, endet die Übermittlung.\n\nDie vollständige Erklärung: ${POLICY}\n\nFragen: ${SUPPORT}`,
+  },
+};
 
 const text = {
   en: {
@@ -47,7 +71,13 @@ const text = {
   },
 };
 
-const language = (locale) => (LOCALES.includes(locale) ? locale : 'en');
+/** The language a message goes out in: the person's, or English when it is none of the four. */
+export const language = (locale) => (LOCALES.includes(locale) ? locale : 'en');
+
+/** The notice of the material change to the privacy policy, in the person's language. */
+export function policyChangeMessage({ to, locale }) {
+  return { to, ...policyChange[language(locale)] };
+}
 
 /** The message carrying a code: purpose is 'verify', 'reset', 'change' or 'confirm'. */
 export function codeMessage({ to, code, purpose, locale }) {

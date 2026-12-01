@@ -101,6 +101,9 @@
         "scripts/migrate.js!",
         "scripts/r0-postgres.mjs",
         "scripts/seed-demo.mjs!",
+        // Run by hand by the owner (its header): the notice of a material
+        // change to the privacy policy, written to production's accounts (T-436).
+        "scripts/policy-notice.mjs!",
         "__tests__/**/*.{js,mjs}"
       ],
       "project": [
