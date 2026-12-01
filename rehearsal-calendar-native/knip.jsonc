@@ -24,6 +24,8 @@
         "plugins/pods-deployment-target/withPodsDeploymentTarget.js",
         // app.json's config plugin that compiles RehearslyAttribution.m into the app (T-424).
         "plugins/install-attribution/withInstallAttribution.js",
+        // app.json's config plugin that adds FBSDKCoreKit and compiles RehearslyMeta.m into the app (T-435).
+        "plugins/meta-sdk/withMetaSdk.js",
         "plugins/**/__tests__/**/*.mjs"
       ],
       "project": [

@@ -83,6 +83,8 @@ try {
     runNode(['--test', 'plugins/pods-deployment-target/__tests__/podfile.test.mjs'], appDirectory);
     console.log('[tests] Running the install postback\'s regressions on a project expo prebuild makes (T-424).');
     runNode(['--test', 'plugins/install-attribution/__tests__/attribution.test.mjs'], appDirectory);
+    console.log('[tests] Running Meta\'s SDK\'s regressions on a project expo prebuild makes (T-435).');
+    runNode(['--test', 'plugins/meta-sdk/__tests__/meta-sdk.test.mjs'], appDirectory);
   }
   await prepareBrowser({ withDeps: mode === 'install' && args.includes('--with-deps') });
   if (mode === 'all' || mode === 'backend') {

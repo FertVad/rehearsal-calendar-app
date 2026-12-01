@@ -1,5 +1,5 @@
-// Tells iOS the app was opened, so an ad network whose ad led to the install
-// gets Apple's install postback (T-424).
+// Tells iOS the app was installed and opened, so an ad network whose ad led to
+// the install gets Apple's install postback (T-424, T-435).
 //
 // Copied into the app target by withInstallAttribution.js; ios/ is made anew by
 // `expo prebuild`, so the source lives in plugins/.
@@ -11,21 +11,42 @@
 // registerAppForAdNetworkAttribution, "Participating apps should call this on
 // launch to complete the install+open action associated with a product view",
 // is deprecated in iOS 15.4 for updatePostbackConversionValue:completionHandler:).
-// AdAttributionKit (iOS 17.4) is taken to pick up a conversion value set
-// through SKAdNetwork, so one framework is enough, and SKAdNetwork reaches the
-// app's iOS 15.1 as well.
+// AdAttributionKit (iOS 17.4) picks up a conversion value set through
+// SKAdNetwork, so one framework is enough, and SKAdNetwork reaches the app's
+// iOS 15.1 as well.
 //
 // The value says "installed and opened", nothing more: fine value 0, coarse
-// value low, the window left open. The same value on every launch is taken to
-// change nothing — the value neither rises nor falls, so no timer restarts and
-// no window closes — so the app calls it once per launch (`install`, below)
-// instead of keeping a flag of its own; a launch whose call failed is retried
-// by the next one. These three points are not yet checked against Apple's
-// pages: docs/known-issues.md, T-424.
+// value low, the window left open.
+//
+// Once per install, not once per launch (T-435). Meta's SDK is in the app now
+// and sets conversion values of its own, by its own scheme, when its server
+// lets it (FBSDKAppEvents.m of 19.0.1: updatePostbackConversionValue:0 once,
+// under the mark below, then FBSDKSKAdNetworkReporter's values). Apple says of
+// the 3.0 call that only "a valid conversion value greater than the previous
+// value" counts; of the 4.0 call it says no such thing — lockWindow:NO
+// "continues updating the conversion value throughout the conversion window"
+// — and Meta asks not to lower a value. So a 0 from here on every launch could
+// undo Meta's. The rule:
+// - the call is made until iOS has taken it once; then the mark kRegistered
+//   stops it for good (a reinstall clears NSUserDefaults, and is an install);
+// - it is not made once Meta's SDK has registered the install itself — the
+//   SDK's own mark, which it writes before it sets any value;
+// - in each launch the app calls this before it starts the SDK, and waits for
+//   the answer (src/shared/services/attribution.ts).
+// So the install is registered whether or not Meta's server lets the SDK do
+// it, in every country and where the SDK is not started at all, and no call
+// from here comes after a value of the SDK's.
 
 #import <Foundation/Foundation.h>
 #import <StoreKit/StoreKit.h>
 #import <React/RCTBridgeModule.h>
+
+// iOS took our value once in this install.
+static NSString *const kRegistered = @"RehearslyAttributionInstallRegistered";
+// FBSDKCoreKit 19.0.1, FBSDKAppEvents.m: set in NSUserDefaults.standardUserDefaults
+// right after the SDK's own updatePostbackConversionValue:0, before its
+// reporter is enabled. To be read again when the pod's version changes.
+static NSString *const kMetaRegistered = @"com.facebook.sdk:FBSDKIsSkAdNetworkInstallReported";
 
 @interface RehearslyAttribution : NSObject <RCTBridgeModule>
 @end
@@ -39,8 +60,10 @@ RCT_EXPORT_MODULE()
   return NO;
 }
 
-// Resolves nil when iOS took the value; rejects with its error, which the app
-// only logs. Once per launch: a second call resolves at once and calls nothing.
+// Resolves @"taken" when iOS took the value now, @"kept" when no call was made
+// (the install is registered already, or this launch has asked before);
+// rejects with iOS's error, which the app only logs — the next launch asks
+// again.
 RCT_EXPORT_METHOD(install : (RCTPromiseResolveBlock)resolve reject : (RCTPromiseRejectBlock)reject)
 {
   static dispatch_once_t once;
@@ -48,15 +71,17 @@ RCT_EXPORT_METHOD(install : (RCTPromiseResolveBlock)resolve reject : (RCTPromise
   dispatch_once(&once, ^{
     first = YES;
   });
-  if (!first) {
-    resolve(nil);
+  NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+  if (!first || [defaults boolForKey:kRegistered] || [defaults boolForKey:kMetaRegistered]) {
+    resolve(@"kept");
     return;
   }
   void (^done)(NSError *) = ^(NSError *error) {
     if (error) {
       reject(@"attribution", error.localizedDescription, error);
     } else {
-      resolve(nil);
+      [defaults setBool:YES forKey:kRegistered];
+      resolve(@"taken");
     }
   };
   if (@available(iOS 16.1, *)) {
@@ -72,7 +97,7 @@ RCT_EXPORT_METHOD(install : (RCTPromiseResolveBlock)resolve reject : (RCTPromise
     // iOS 15.1 to 15.3: the only call there is; it reports no error.
     [SKAdNetwork registerAppForAdNetworkAttribution];
 #pragma clang diagnostic pop
-    resolve(nil);
+    done(nil);
   }
 }
 

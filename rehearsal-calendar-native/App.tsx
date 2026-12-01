@@ -11,11 +11,13 @@ import { UnreadProvider } from './src/contexts/UnreadContext';
 import Navigation from './src/navigation';
 import { useAutoCalendarSync } from './src/shared/hooks/useAutoCalendarSync';
 import { useUsageDays } from './src/shared/hooks/useUsageDays';
-import { registerInstall } from './src/shared/services/attribution';
+import { registerInstallThenStartMeta } from './src/shared/services/attribution';
 
 // Once per launch, before anything is drawn: for Apple's install postback to an
-// ad network whose ad led here (T-424). Never throws; a failure is logged.
-void registerInstall();
+// ad network whose ad led here (T-424), and then — only where it is allowed —
+// Meta's SDK, for the install and the launch (T-435). Never throws; a failure
+// is logged.
+void registerInstallThenStartMeta();
 
 function AppContent() {
   // Enable automatic calendar sync on app foreground
