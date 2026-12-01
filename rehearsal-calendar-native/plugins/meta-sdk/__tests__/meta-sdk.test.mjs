@@ -1,11 +1,12 @@
 // T-435: Meta's SDK is in the app for one thing — Meta's ads of the app need it
 // to count an install and a launch. The project `expo prebuild` makes from
-// app.json must carry FBSDKCoreKit alone, at one exact version, with every
+// app.json must carry FBSDKCoreKit alone, at one exact version whose device
+// frameworks are arm64 only (and stop `pod install` if they are not), with every
 // switch the SDK has for sending more turned off; start it from one place,
 // after the decision to start; and hand it nothing about the person.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -51,53 +52,116 @@ const settings = () => {
   return entry[1];
 };
 
-test('the Podfile has FBSDKCoreKit alone, at one exact version of 19', () => {
+test('the Podfile has FBSDKCoreKit alone, at 18.0.3 exactly, from CocoaPods\' trunk', () => {
   const podfile = read(ios, 'Podfile');
-  const KITS = ['FBSDKCoreKit_Basics', 'FBAEMKit', 'FBSDKCoreKit'];
   // Every line of the Podfile that names a pod of Meta's, whatever follows the name.
   const pods = [...podfile.matchAll(/^\s*pod\s+'(FB[^']*|Facebook[^']*)'(.*)$/gm)].map((match) => [match[1], match[2].trim()]);
-  // 19.0.1 is not in CocoaPods' trunk (19.0.0 is its last there), so a bare
-  // version stops `pod install`: "None of your spec sources contain a spec
-  // satisfying the dependency". Each of the three comes by a podspec the
-  // plugin writes into the project, so nothing of Meta's is asked of trunk.
-  assert.deepEqual(pods, KITS.map((kit) => [kit, `, :podspec => 'meta-sdk/${kit}.podspec.json'`]));
+  // One pod, one exact version, and nothing after it: no :podspec, :git, :http
+  // or :path. 18.0.3 is the last version whose device frameworks are arm64
+  // only (the test below), and trunk has it; 19.0.1 was never in trunk, and a
+  // podspec of the app's own for it is not the way (the owner's word, 01.12.2026).
+  assert.deepEqual(pods, [['FBSDKCoreKit', ", '18.0.3'"]]);
   // Inside the app's target, so the app links it.
   const target = podfile.slice(podfile.indexOf("target 'Rehearsly' do"));
-  assert.match(target, /^\s*pod 'FBSDKCoreKit', :podspec => 'meta-sdk\/FBSDKCoreKit\.podspec\.json'$/m);
-  // The podspecs: the release's own archive, held to its checksum, and no
-  // dependency but on each other at the same exact version.
-  const specs = Object.fromEntries(KITS.map((kit) => [kit, JSON.parse(read(ios, 'meta-sdk', `${kit}.podspec.json`))]));
-  for (const kit of KITS) {
-    const spec = specs[kit];
-    assert.equal(spec.name, kit);
-    assert.equal(spec.version, '19.0.1');
-    assert.deepEqual(spec.platforms, { ios: '15.0' }, 'the SDK\'s minimum iOS; the app\'s is 15.1');
-    assert.deepEqual(spec.source, {
-      http: 'https://github.com/meta/facebook-ios-sdk/releases/download/v19.0.1/FacebookSDK_Dynamic.xcframework.zip',
-      sha1: '27ff0783d9d93525ff44042ab3e109b0a2117168',
-    });
-    assert.equal(spec.vendored_frameworks, `XCFrameworks/${kit}.xcframework`);
-  }
-  assert.deepEqual(specs.FBSDKCoreKit_Basics.dependencies, undefined);
-  assert.deepEqual(specs.FBAEMKit.dependencies, { FBSDKCoreKit_Basics: ['19.0.1'] });
-  assert.deepEqual(specs.FBSDKCoreKit.dependencies, { FBSDKCoreKit_Basics: ['19.0.1'], FBAEMKit: ['19.0.1'] });
-  assert.deepEqual(fs.readdirSync(path.join(ios, 'meta-sdk')).sort(), KITS.map((kit) => `${kit}.podspec.json`).sort());
-  assert.doesNotMatch(podfile, /FBSDKLoginKit|FBSDKShareKit|FBSDKGamingServicesKit|FacebookLogin|FacebookShare|fbsdk-next/);
+  assert.match(target, /^\s*pod 'FBSDKCoreKit', '18\.0\.3'$/m);
+  assert.equal(count(podfile, /# rehearsly: meta-sdk \(T-435\)/g), 1);
+  // Nothing of the SDK's is written into the project but the module.
+  assert.equal(fs.existsSync(path.join(ios, 'meta-sdk')), false, 'no podspecs of the app\'s own');
+  assert.doesNotMatch(podfile, /podspec|facebook-ios-sdk\/releases|FBSDKLoginKit|FBSDKShareKit|FBSDKGamingServicesKit|FacebookLogin|FacebookShare|fbsdk-next/);
   const packages = JSON.parse(read(ROOT, 'package.json'));
   assert.equal(Object.keys({ ...packages.dependencies, ...packages.devDependencies }).filter((name) => /fbsdk|facebook/i.test(name)).length, 0,
     'no npm package of Meta\'s: react-native-fbsdk-next brings Login, Share and GamingServices');
 });
 
-test('the Meta frameworks lose their arm64e slice as the Pods are installed', () => {
-  // facebook-ios-sdk #3997: 18.1.0 to 19.0.1 ship arm64 + arm64e, and an app
-  // that embeds them did not start on iOS 17 and 18 after an App Store update.
+// facebook-ios-sdk #3997: 18.1.0 to 19.0.1 ship their device frameworks as
+// arm64 + arm64e, and an app that embeds them does not start on iOS 17 and 18
+// after an App Store update — in dyld, before any code of the app, and neither
+// TestFlight nor e2e shows it. The app takes the last version without the
+// slice, and the Podfile holds every later one to that: `pod install` stops.
+// It does not take the slice out: that would change Meta's signed frameworks.
+const KITS = ['FBAEMKit', 'FBSDKCoreKit', 'FBSDKCoreKit_Basics'];
+const CHECK_FROM = '# rehearsly: meta-sdk, arm64 only (T-435)';
+const CHECK_TO = '# rehearsly: meta-sdk, arm64 only: checked';
+const ARM64 = [0x0100000c, 0];
+const ARM64E = [0x0100000c, 2];
+const X86_64 = [0x01000007, 3];
+/** A Mach-O of these architectures, as far as `lipo -archs` reads one: the headers. */
+function machO(archs) {
+  const thin = ([cpu, sub]) => {
+    const header = Buffer.alloc(32);
+    [0xfeedfacf, cpu, sub, 6, 0, 0, 0, 0].forEach((value, index) => header.writeUInt32LE(value, index * 4));
+    return header;
+  };
+  if (archs.length === 1) return thin(archs[0]);
+  const ALIGN = 14;
+  const fat = Buffer.alloc((archs.length + 1) << ALIGN);
+  fat.writeUInt32BE(0xcafebabe, 0);
+  fat.writeUInt32BE(archs.length, 4);
+  archs.forEach(([cpu, sub], index) => {
+    const offset = (index + 1) << ALIGN;
+    [cpu, sub, offset, 32, ALIGN].forEach((value, field) => fat.writeUInt32BE(value, 8 + index * 20 + field * 4));
+    thin([cpu, sub]).copy(fat, offset);
+  });
+  return fat;
+}
+/** Pods/ as CocoaPods lays a vendored xcframework out, each kit's device framework of `device(kit)`'s architectures. */
+function podsWith(device) {
+  const pods = fs.mkdtempSync(path.join(os.tmpdir(), 'rehearsly-pods-'));
+  for (const kit of KITS) {
+    const slices = { 'ios-arm64_x86_64-simulator': [X86_64, ARM64], 'ios-arm64_arm64e_x86_64-maccatalyst': [X86_64, ARM64, ARM64E] };
+    const archs = device(kit);
+    if (archs) slices[archs.length > 1 ? 'ios-arm64_arm64e' : 'ios-arm64'] = archs;
+    for (const [slice, of] of Object.entries(slices)) {
+      const framework = path.join(pods, kit, 'XCFrameworks', `${kit}.xcframework`, slice, `${kit}.framework`);
+      fs.mkdirSync(framework, { recursive: true });
+      fs.writeFileSync(path.join(framework, kit), machO(of));
+    }
+  }
+  return pods;
+}
+const everyFile = (root) => fs.readdirSync(root, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile())
+  .map((entry) => path.join(entry.parentPath, entry.name)).sort().map((file) => [path.relative(root, file), fs.readFileSync(file).toString('hex')]);
+/** The Podfile's own lines of the check, run by Ruby over `pods` as post_install would run them. */
+function runCheck(pods) {
   const podfile = read(ios, 'Podfile');
-  const hook = podfile.slice(podfile.search(/post_install do \|installer\|/));
-  assert.equal(count(podfile, /# rehearsly: meta-sdk, no arm64e \(T-435\)/g), 1);
-  assert.match(hook, /\{FBSDKCoreKit,FBSDKCoreKit_Basics,FBAEMKit\}/, 'the three frameworks FBSDKCoreKit brings');
-  assert.match(hook, /'lipo', '-remove', 'arm64e'/);
-  // A slice that stayed stops pod install: nobody ships it unknowing.
-  assert.match(hook, /raise .*arm64e/);
+  const lines = podfile.slice(podfile.indexOf(CHECK_FROM), podfile.indexOf(CHECK_TO));
+  const script = path.join(pods, 'check.rb');
+  fs.writeFileSync(script, `require 'pathname'\nSandbox = Struct.new(:root)\nInstaller = Struct.new(:sandbox)\ninstaller = Installer.new(Sandbox.new(Pathname.new(ARGV[0])))\n${lines}\n`);
+  const before = everyFile(pods);
+  const result = spawnSync('ruby', [script, pods], { encoding: 'utf8' });
+  assert.deepEqual(everyFile(pods), before, 'the check changes no file under Pods/');
+  fs.rmSync(pods, { recursive: true, force: true });
+  return result;
+}
+
+test('the Podfile checks Meta\'s device frameworks for arm64e in post_install, and edits none', () => {
+  const podfile = read(ios, 'Podfile');
+  assert.equal(count(podfile, /# rehearsly: meta-sdk, arm64 only \(T-435\)/g), 1);
+  const hook = podfile.search(/post_install do \|installer\|/);
+  assert.ok(hook > 0 && podfile.indexOf(CHECK_FROM) > hook && podfile.indexOf(CHECK_TO) > podfile.indexOf(CHECK_FROM), 'inside post_install');
+  // Nothing in the Podfile writes a binary: lipo is asked for the architectures only.
+  assert.doesNotMatch(podfile, /-remove|-thin|-extract|-replace|-create|-output|codesign/);
+  assert.equal(count(podfile, /lipo/g), count(podfile, /'lipo', '-archs'/g) + count(podfile, /rehearsly: lipo could not read/g));
+});
+
+test('pod install goes on when the three device frameworks are arm64 only', () => {
+  const result = runCheck(podsWith(() => [ARM64]));
+  assert.equal(result.status, 0, result.stderr);
+});
+
+test('pod install stops when a device framework has an arm64e slice, whichever of the three', () => {
+  for (const fat of KITS) {
+    const result = runCheck(podsWith((kit) => (kit === fat ? [ARM64, ARM64E] : [ARM64])));
+    assert.notEqual(result.status, 0, `${fat} with arm64e must stop pod install`);
+    assert.match(result.stderr, new RegExp(`${fat}\\.framework/${fat} has an arm64e slice \\(arm64 arm64e\\)`));
+    assert.match(result.stderr, /#3997/);
+  }
+});
+
+test('pod install stops when the check has nothing to read: a framework is not where it looks', () => {
+  const result = runCheck(podsWith((kit) => (kit === 'FBAEMKit' ? null : [ARM64])));
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /no device framework of FBAEMKit/);
 });
 
 test('Info.plist names the app to Meta and asks for the install and the launch only', () => {
@@ -111,7 +175,11 @@ test('Info.plist names the app to Meta and asks for the install and the launch o
   assert.equal(info.FacebookClientToken, clientToken);
   // The install and the launch are the SDK's automatic events: this one stays on.
   assert.equal(info.FacebookAutoLogAppEventsEnabled, true);
-  // Everything else the SDK has a key for is off.
+  // Everything else the SDK has a key for is off. 18.0.3 does not read
+  // FBSDKAutoLogMetaDataEnabled and FBSDKAutoLogProductImprovementEnabled —
+  // screen titles and "product improvement" samples came with 19.0.0, on by
+  // default; the keys stay false so that a later version cannot switch them
+  // on unasked.
   const off = ['FacebookAdvertiserIDCollectionEnabled', 'FBSDKAutoLogMetaDataEnabled', 'FBSDKAutoLogProductImprovementEnabled',
     'FacebookCodelessDebugLogEnabled', 'FBSDKAutoAppLinkEnabled'];
   for (const key of off) assert.equal(info[key], false, `${key} must be false`);
@@ -167,7 +235,7 @@ test('the SDK is started in one place, and only past the refusals', () => {
   // What the server could switch on with no key to refuse it is refused here, before the start.
   const disabled = [...start.slice(0, launch).matchAll(/FBSDKFeature[A-Za-z]+/g)].map((match) => match[0]).filter((name) => name !== 'FBSDKFeatureManager' && name !== 'FBSDKFeature');
   assert.deepEqual([...new Set(disabled)].sort(), ['FBSDKFeatureAAM', 'FBSDKFeatureAEMAutoSetup', 'FBSDKFeatureCodelessEvents',
-    'FBSDKFeatureInstrument', 'FBSDKFeatureMetadataCollection', 'FBSDKFeaturePrivacyProtection']);
+    'FBSDKFeatureInstrument', 'FBSDKFeaturePrivacyProtection']);
   assert.match(start.slice(0, launch), /\[FBSDKFeatureManager\.shared disableFeature:/);
 });
 

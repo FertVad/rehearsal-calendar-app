@@ -6,18 +6,26 @@
  * always writes SKAdNetworkItems. This is FBSDKCoreKit alone, at one exact
  * version, with RehearslyMeta.m (what starts it and when — in that file).
  *
- * The pods come by podspecs this plugin writes into the project
- * (ios/meta-sdk/), not by a version asked of CocoaPods' trunk: 19.0.1 was
- * released on GitHub and is not in trunk, whose last is 19.0.0
- * (cdn.cocoapods.org, 01.12.2026), so `pod 'FBSDKCoreKit', '19.0.1'` stops
- * `pod install` — "None of your spec sources contain a spec satisfying the
- * dependency". And 19.0.0 is not a way out: its FBSDKBasicUtility has a
- * `+load` that writes Meta's anonymous id to the device as the app's
- * frameworks are loaded, before anything here can refuse (19.0.1 reverted
- * it). The podspecs say what the SDK's own say at the tag v19.0.1: the
- * release's archive, held to its sha1, one framework of it each. All three
- * are named in the Podfile — a dependency without a podspec there would be
- * asked of trunk.
+ * The version is 18.0.3, not the newest, and the reason is the app starting
+ * at all. 18.1.0 to 19.0.1 ship their device frameworks as arm64 + arm64e, and
+ * an app that embeds them does not start on iOS 17 and 18 after an App Store
+ * update — it dies in dyld, "could not register fairplay decryption", before
+ * any code of the app (facebook-ios-sdk #3997: "Only when the app is installed
+ * via an App Store *update* … Fresh installs, delete-and-reinstall, and
+ * TestFlight installs (including TestFlight updates) work fine with the exact
+ * same binary"; "no crash reporter … captures it"). 18.0.3 (10.02.2026) is
+ * the last version whose device frameworks are arm64 only, and CocoaPods'
+ * trunk has it (19.0.1 was never there). The slice is not taken out of a
+ * later version with lipo: that changes frameworks Meta signed, and nobody
+ * has seen the result in the field (the owner's word, 01.12.2026).
+ *
+ * So the Podfile's post_install only reads: it stops `pod install` if the
+ * device framework of FBSDKCoreKit, FBSDKCoreKit_Basics or FBAEMKit has an
+ * arm64e slice, or if one of them is not where it looks. A raise of the
+ * version to a fat build fails here, loudly, and does not reach people. Raise
+ * it only when Meta has released a version with arm64-only device frameworks
+ * (its CHANGELOG, "Unreleased", says the next one is) and this check passes
+ * on it — and then read the SDK's sources again for everything below.
  *
  * app.json gives the app's Meta keys, the one place they are written:
  *   ["./plugins/meta-sdk/withMetaSdk", { "appId", "displayName", "clientToken" }]
@@ -25,29 +33,25 @@
  * in apps, they are not secret"). Empty, it is written empty, and the module
  * then never starts the SDK.
  *
- * Info.plist, by the SDK's own sources at 19.0.1 (Settings+PersistenceKey.swift,
- * ApplicationDelegate.swift):
+ * Info.plist, by the SDK's own sources at v18.0.3 (Settings+PersistenceKey.swift,
+ * Settings+AutoLogAppEvents.swift, ApplicationDelegate.swift):
  * - FacebookAutoLogAppEventsEnabled true — the install and the launch are the
  *   SDK's automatic events (activateApp), so this one stays on;
  * - every other switch it has for sending more, off: the advertising
- *   identifier, screen titles and link addresses (on by default since 19.0.0),
- *   "product improvement" samples of the screen (the same), the codeless debug
- *   event, auto app links.
+ *   identifier, the codeless debug event, auto app links.
+ * - FBSDKAutoLogMetaDataEnabled and FBSDKAutoLogProductImprovementEnabled
+ *   false, though 18.0.3 does not read them: screen titles with link addresses
+ *   and "product improvement" samples of the screen came with 19.0.0, on by
+ *   default — the app's titles carry project names. The keys are here so that
+ *   a raise of the version cannot switch those on unasked.
  * FBSDKAemAutoSetupEnabled is left out on purpose: set to false it makes the
- * SDK log an event of its own on every launch (fb_mobile_aem_auto_setup_opt_out,
- * ApplicationDelegate.swift, initializeAEMAutoSetup). What it would refuse —
- * the SDK wrapping the app's link handlers — RehearslyMeta.m refuses before
- * the start, with the other features only Meta's server could switch on.
+ * SDK log an event of its own on every launch (fb_mobile_aem_auto_setup_opt_out;
+ * ApplicationDelegate.swift 140–157, initializeAEMAutoSetup). What it would
+ * refuse — the SDK wrapping the app's link handlers — RehearslyMeta.m refuses
+ * before the start, with the other features only Meta's server could switch on.
  * No fb… URL scheme and no LSApplicationQueriesSchemes: the SDK asks for them
- * only for its dialogs (FBSDKBridgeAPIRequest.m, validateURLSchemes). No
+ * only for its dialogs (FBSDKBridgeAPIRequest.m 189, validateURLSchemes). No
  * SKAdNetworkItems (for apps that show ads), no tracking prompt.
- *
- * The Podfile's post_install takes the arm64e slice out of the three
- * frameworks the pod brings. 18.1.0 to 19.0.1 ship them as arm64 + arm64e,
- * and an app that embeds them did not start on iOS 17 and 18 after an App
- * Store update — dyld: "could not register fairplay decryption"
- * (facebook-ios-sdk #3997; the SDK's changelog says to strip the slice until
- * a release without it). A slice that stayed stops `pod install`.
  */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -55,49 +59,36 @@ const { IOSConfig, withDangerousMod, withInfoPlist, withPodfile, withXcodeProjec
 
 const FILE = 'RehearslyMeta.m';
 const SOURCE = path.join(__dirname, FILE);
-/** The last 19.x (30.10.2026); its podspec's ios.deployment_target is 15.0, the app's is 15.1. */
-const VERSION = '19.0.1';
-/** The release's archive of all its frameworks and its checksum, as FBSDKCoreKit.podspec at v19.0.1 names them. */
-const ARCHIVE = {
-  http: `https://github.com/meta/facebook-ios-sdk/releases/download/v${VERSION}/FacebookSDK_Dynamic.xcframework.zip`,
-  sha1: '27ff0783d9d93525ff44042ab3e109b0a2117168',
-};
-/** The three pods, a dependency before what needs it, with what each podspec of the SDK's adds to the common part. */
-const PODS = {
-  FBSDKCoreKit_Basics: { libraries: 'z' },
-  FBAEMKit: { dependencies: { FBSDKCoreKit_Basics: [VERSION] } },
-  FBSDKCoreKit: { dependencies: { FBSDKCoreKit_Basics: [VERSION], FBAEMKit: [VERSION] } },
-};
-/** Where the podspecs are written, from the Podfile's folder. */
-const SPECS = 'meta-sdk';
-
-const podspec = (name) => ({
-  name,
-  version: VERSION,
-  summary: `${name} of Meta's SDK for iOS, as released at v${VERSION}`,
-  homepage: 'https://developers.facebook.com/docs/ios/',
-  license: { type: 'Facebook Platform License' },
-  authors: 'Facebook',
-  platforms: { ios: '15.0' },
-  source: ARCHIVE,
-  vendored_frameworks: `XCFrameworks/${name}.xcframework`,
-  ...PODS[name],
-});
+/**
+ * The last version whose device frameworks are arm64 only. Its podspec's
+ * ios.deployment_target is 12.0, the app's is 15.1. It brings
+ * FBSDKCoreKit_Basics and FBAEMKit at the same version, and nothing else.
+ */
+const VERSION = '18.0.3';
 
 const POD_TAG = '# rehearsly: meta-sdk (T-435)';
 const POD_ANCHOR = /^([ \t]*)use_expo_modules!(?:\([^\n]*\))?[ \t]*$/m;
-const THIN_TAG = '# rehearsly: meta-sdk, no arm64e (T-435)';
-const THIN_ANCHOR = /^([ \t]*)post_install do \|installer\|[ \t]*$/m;
+const CHECK_TAG = '# rehearsly: meta-sdk, arm64 only (T-435)';
+const CHECK_ANCHOR = /^([ \t]*)post_install do \|installer\|[ \t]*$/m;
 
-const THIN = [
-  `    ${THIN_TAG}`,
-  "    Dir.glob(File.join(installer.sandbox.root.to_s, '{FBSDKCoreKit,FBSDKCoreKit_Basics,FBAEMKit}', '**', '*.xcframework', 'ios-*', '*.framework')).each do |framework|",
-  "      next if File.basename(File.dirname(framework)) =~ /simulator|maccatalyst/",
+// Reads, and changes nothing. A device slice is every `ios-*` folder of the
+// xcframework but the simulator's and Mac Catalyst's.
+const CHECK = [
+  `    ${CHECK_TAG}`,
+  '    meta_kits = %w[FBAEMKit FBSDKCoreKit FBSDKCoreKit_Basics]',
+  "    meta_device = Dir.glob(File.join(installer.sandbox.root.to_s, \"{#{meta_kits.join(',')}}\", '**', '*.xcframework', 'ios-*', '*.framework'))",
+  '      .reject { |framework| File.basename(File.dirname(framework)) =~ /simulator|maccatalyst/ }',
+  "    meta_missing = meta_kits - meta_device.map { |framework| File.basename(framework, '.framework') }",
+  "    raise \"rehearsly: no device framework of #{meta_missing.join(', ')} under Pods/ - the arm64e check of plugins/meta-sdk has nothing to read\" unless meta_missing.empty?",
+  '    meta_device.each do |framework|',
   "      binary = File.join(framework, File.basename(framework, '.framework'))",
-  "      next unless File.file?(binary) && `lipo -archs \"#{binary}\"`.split.include?('arm64e')",
-  "      system('lipo', '-remove', 'arm64e', '-output', binary, binary)",
-  "      raise \"#{binary} still has its arm64e slice\" if `lipo -archs \"#{binary}\"`.split.include?('arm64e')",
+  "      archs = IO.popen(['lipo', '-archs', binary], :err => File::NULL, &:read).split",
+  '      raise "rehearsly: lipo could not read #{binary}" unless $?.success? && !archs.empty?',
+  "      next unless archs.include?('arm64e')",
+  "      raise \"rehearsly: #{binary} has an arm64e slice (#{archs.join(' ')}). An app that embeds it does not start on iOS 17 and 18 after an App Store update \" \\",
+  "        '(facebook-ios-sdk #3997). Keep FBSDKCoreKit at a version whose device frameworks are arm64 only (plugins/meta-sdk/withMetaSdk.js); do not strip the slice.'",
   '    end',
+  '    # rehearsly: meta-sdk, arm64 only: checked',
 ].join('\n');
 
 /** `text` with `addition` on the line after `anchor`; once, however many prebuilds run over it. */
@@ -109,11 +100,10 @@ function after(text, anchor, tag, addition, what) {
   return `${text.slice(0, end)}\n${addition}${text.slice(end)}`;
 }
 
-/** The Podfile with the pods in the app's target and the arm64e slice taken out in post_install. */
+/** The Podfile with the pod in the app's target and the arm64e check in post_install. */
 function addPod(podfile) {
-  const pods = Object.keys(PODS).map((name) => `  pod '${name}', :podspec => '${SPECS}/${name}.podspec.json'`);
-  const withPod = after(podfile, POD_ANCHOR, POD_TAG, [`  ${POD_TAG}`, ...pods].join('\n'), 'use_expo_modules!');
-  return after(withPod, THIN_ANCHOR, THIN_TAG, THIN, 'post_install do |installer|');
+  const withPod = after(podfile, POD_ANCHOR, POD_TAG, `  ${POD_TAG}\n  pod 'FBSDKCoreKit', '${VERSION}'`, 'use_expo_modules!');
+  return after(withPod, CHECK_ANCHOR, CHECK_TAG, CHECK, 'post_install do |installer|');
 }
 
 const withPod = (config) => withPodfile(config, (mod) => {
@@ -128,6 +118,7 @@ const withKeys = (config, { appId, displayName, clientToken }) => withInfoPlist(
     FacebookClientToken: clientToken,
     FacebookAutoLogAppEventsEnabled: true,
     FacebookAdvertiserIDCollectionEnabled: false,
+    // Not read by 18.0.3; for the version that will (19.0.0 on), above.
     FBSDKAutoLogMetaDataEnabled: false,
     FBSDKAutoLogProductImprovementEnabled: false,
     FacebookCodelessDebugLogEnabled: false,
@@ -139,11 +130,6 @@ const withKeys = (config, { appId, displayName, clientToken }) => withInfoPlist(
 const withSourceCopied = (config) => withDangerousMod(config, ['ios', (mod) => {
   const projectName = IOSConfig.XcodeUtils.getProjectName(mod.modRequest.projectRoot);
   fs.copyFileSync(SOURCE, path.join(mod.modRequest.platformProjectRoot, projectName, FILE));
-  const specs = path.join(mod.modRequest.platformProjectRoot, SPECS);
-  fs.mkdirSync(specs, { recursive: true });
-  for (const name of Object.keys(PODS)) {
-    fs.writeFileSync(path.join(specs, `${name}.podspec.json`), `${JSON.stringify(podspec(name), null, 2)}\n`);
-  }
   return mod;
 }]);
 

@@ -490,38 +490,71 @@ starts nothing, whatever its language.
    iOS 14+ — what the SDK was added for. Meta may take time after the first
    events to say so.
 
-**What a TestFlight check cannot show: the arm64e slice.** FBSDKCoreKit 19.0.1
-ships its frameworks as arm64 + arm64e, and apps embedding such frameworks did
-not start on iOS 17 and 18 after an App Store *update* — "Fresh installs,
+**Why FBSDKCoreKit is 18.0.3 and not the newest (T-435).** 18.1.0 to 19.0.1
+ship their device frameworks as arm64 + arm64e, and an app that embeds them
+does not start on iOS 17.6–18.7 after an App Store *update*: it dies in dyld,
+"could not register fairplay decryption", before any code of the app. "Only
+when the app is installed via an App Store *update* … Fresh installs,
 delete-and-reinstall, and TestFlight installs (including TestFlight updates)
-work fine with the exact same binary" (facebook-ios-sdk #3997). The Podfile
-takes the slice out and stops `pod install` if it could not. Before a build is
-submitted, check the archive itself:
+work fine with the exact same binary"; "no crash reporter … captures it"
+(facebook-ios-sdk #3997). So neither TestFlight nor e2e would show it, and
+nobody would tell us. 18.0.3 (10.02.2026) is the last version whose device
+frameworks are arm64 only; CocoaPods' trunk has it. Meta's own advice for the
+fat versions — `lipo -remove arm64e` in a build phase — is not taken: it
+changes frameworks Meta signed, and the fix on Meta's `main` (commit 9af3524)
+is in no release, so neither has been seen in the field.
+
+The Podfile's `post_install` (the plugin writes it) reads the device
+frameworks of `FBSDKCoreKit`, `FBSDKCoreKit_Basics` and `FBAEMKit` and stops
+`pod install` if one has an arm64e slice or is not where the check looks. It
+changes no file. Run by CocoaPods itself: 18.0.3 passes, 18.1.1 stops with
+the check's message (`audit/evidence/T-435/pod-install.txt`).
+
+**When to raise the version.** When Meta has released a version whose device
+frameworks are arm64 only again — its CHANGELOG says so under "Unreleased" as
+of 01.12.2026 — and not before. Then: ask trunk whether it has the version
+(`node audit/evidence/T-435/pod-versions.mjs FBSDKCoreKit <version>`; 19.0.1
+never got there), change `VERSION` in `withMetaSdk.js`, run
+`check-pods.mjs` and `check-frameworks.mjs` from the same folder, and read the
+SDK's sources again for everything `audit/evidence/T-435/SOURCES.md` quotes —
+from 19.0.0 on the SDK sends screen titles and "product improvement" samples
+by default (the Info.plist keys against them are already false; the feature
+`FBSDKFeatureMetadataCollection` must be added to `RehearslyMeta.m`'s
+refusals), and 19.0.0 itself writes Meta's anonymous id as the frameworks
+load, before the app decides anything — never that one.
+
+**Before a build is submitted, check the archive itself** — the last word on
+what goes to people:
 
 ```bash
 lipo -archs "<archive>.xcarchive/Products/Applications/Rehearsly.app/Frameworks/FBSDKCoreKit.framework/FBSDKCoreKit"
 # arm64 — and the same for FBSDKCoreKit_Basics.framework and FBAEMKit.framework
 ```
 
-Anything but `arm64` alone must not be submitted. Checked here on the released
-frameworks and in CocoaPods' own run over the plugin's Podfile lines, not on
-an archive (`audit/evidence/T-435/frameworks-check.txt`, `pod-install.txt`):
-`pod install` and a build of the whole app do not fit a ten-minute command on
-this Mac (`audit/evidence/T-435/e2e-release.txt`).
+Anything but `arm64` alone must not be submitted.
 
-**The pods are not in CocoaPods' trunk.** 19.0.1 exists as a GitHub release
-only (trunk's last is 19.0.0), so the plugin writes its own podspecs into
-`ios/meta-sdk/` and the Podfile names the three pods by `:podspec`; each
-downloads the release's 49 MB archive from GitHub and holds it to its sha1.
-A build machine without access to `github.com/meta/facebook-ios-sdk/releases`
-stops in `pod install`. 19.0.0 from trunk is not a substitute — it writes
-Meta's anonymous id at load, before the app decides anything (CLAUDE.md,
-"Where the pods come from").
+**What 18.0.3 lacks against 19.0.1** (the table with the SDK's lines:
+`audit/evidence/T-435/SOURCES.md`, "What 18.0.3 lacks"). On the app's path —
+the automatic events — three fixes of 18.1.0 are missing: a crash when the
+server configuration is archived (runs on every start; no switch avoids it), a
+main-thread hang when the session's time is written as the app leaves the
+foreground (#2349), and a crash from concurrent access in
+`SensitiveParamsManager` (#3626) — that one only if Meta's server switches the
+sensitive-parameters filter on for the app. All three are faults while the app
+runs, not a failure to start, and none is reported by the SDK to us: watch the
+crash reports of 1.0.3 in App Store Connect for frames in `FBSDKCoreKit`. The
+SDK's own events come up to four seconds after its start (18.1.1 removed that
+wait); nothing of the app waits for them. And 18.0.3 asks Graph API `v17.0`,
+which expired on 12.09.2025 — Meta answers such calls by "the next oldest,
+usable version", so the version that answers moves by itself.
 
-**Also not checked here:** the app on a phone with the SDK started. The
-module's Release code for a device compiles and links against the 19.0.1
-frameworks (same file); what the SDK then does is read from its sources, not
-watched on a device.
+**Not checked here:** `pod install` with React Native's pods and a build of
+the whole app — they do not fit a ten-minute command on this Mac
+(`audit/evidence/T-435/e2e-release.txt`); and the app on a phone with the SDK
+started. The module's Release code for a device compiles and links against
+the released 18.0.3 frameworks (`audit/evidence/T-435/frameworks-check.txt`);
+what the SDK then does is read from its sources, not watched on a device.
+
 
 ---
 

@@ -1,14 +1,15 @@
-// Checks RehearslyMeta.m and the plugin's Podfile step against the real
-// FBSDKCoreKit 19.0.1 binaries, without `pod install` (which on this Mac does
+// Checks RehearslyMeta.m and the plugin's Podfile check against the real
+// FBSDKCoreKit binaries of the plugin's version (18.0.3), without `pod install` (which on this Mac does
 // not fit a ten-minute command: React Native's tarballs from Maven).
 //
 //   node check-frameworks.mjs <work-dir> <app-root>
 //
 // <work-dir> is a NEW or reused scratch folder outside git (e2e/out/...): the
-// three release zips the podspecs name are downloaded and unpacked there.
+// three per-kit zips of the release are downloaded and unpacked there.
 // Then, on what CocoaPods would put in Pods/:
-//   1. the device slices' architectures, before and after the Podfile step
-//      (the Ruby lines of withMetaSdk.js, run as they are);
+//   1. the slices' architectures, and the Podfile's arm64e check (the Ruby
+//      lines of withMetaSdk.js, run as they are) over them: it must pass,
+//      and must leave every file as it was;
 //   2. RehearslyMeta.m compiled against the frameworks' own headers, for the
 //      simulator and for a device, Release and Debug, and linked for both;
 //   3. the privacy manifests inside the frameworks;
@@ -20,7 +21,8 @@ import path from 'node:path';
 
 const [work, root] = process.argv.slice(2).map((arg) => path.resolve(arg));
 if (!work || !root) { console.error('usage: node check-frameworks.mjs <work-dir> <app-root>'); process.exit(2); }
-const VERSION = '19.0.1';
+const plugin = fs.readFileSync(path.join(root, 'plugins', 'meta-sdk', 'withMetaSdk.js'), 'utf8');
+const VERSION = /const VERSION = '([^']+)'/.exec(plugin)[1];
 const KITS = ['FBSDKCoreKit_Basics', 'FBAEMKit', 'FBSDKCoreKit'];
 const sh = (command, args, options = {}) => execFileSync(command, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], ...options }).trim();
 const say = (line = '') => console.log(line);
@@ -33,7 +35,7 @@ for (const kit of KITS) {
   if (!fs.existsSync(zip)) {
     // Kept as it comes and taken up where it stopped: the network here gives
     // some 60 KB/s, and a command has ten minutes.
-    const url = `https://github.com/meta/facebook-ios-sdk/releases/download/v${VERSION}/${kit}-Dynamic_XCFramework.zip`;
+    const url = `https://github.com/facebook/facebook-ios-sdk/releases/download/v${VERSION}/${kit}-Dynamic_XCFramework.zip`;
     const part = `${zip}.part`;
     fs.mkdirSync(work, { recursive: true });
     const have = fs.existsSync(part) ? fs.statSync(part).size : 0;
@@ -66,22 +68,26 @@ say('\n1. Architectures as released:');
 for (const { kit, slice, archs } of slices()) say(`   ${kit} ${slice}: ${archs}`);
 say(`   layout: ${path.relative(pods, slices()[0].xcframework)}`);
 
-// The plugin's own Ruby lines, cut out of the Podfile it writes.
-const plugin = fs.readFileSync(path.join(root, 'plugins', 'meta-sdk', 'withMetaSdk.js'), 'utf8');
-const thin = new Function(`${plugin.slice(plugin.indexOf('const THIN_TAG'), plugin.indexOf('/** `text` with'))}; return THIN;`)();
-const ruby = `require 'pathname'\nSandbox = Struct.new(:root)\nInstaller = Struct.new(:sandbox)\ninstaller = Installer.new(Sandbox.new(Pathname.new(ARGV[0])))\n${thin}\n`;
-const script = path.join(work, 'thin.rb');
+// The plugin's own Ruby lines, as it writes them into the Podfile.
+const check = new Function(`${plugin.slice(plugin.indexOf('const CHECK_TAG'), plugin.indexOf('/** \`text\` with'))}; return CHECK;`)();
+const ruby = `require 'pathname'\nSandbox = Struct.new(:root)\nInstaller = Struct.new(:sandbox)\ninstaller = Installer.new(Sandbox.new(Pathname.new(ARGV[0])))\n${check}\n`;
+const script = path.join(work, 'check.rb');
 fs.writeFileSync(script, ruby);
-sh('ruby', [script, pods]);
-say('\n   After the Podfile\'s post_install step (withMetaSdk.js, THIN):');
+const sums = () => sh('find', [pods, '-type', 'f', '-exec', 'shasum', '-a', '1', '{}', '+']).split('\n').sort().join('\n');
+const before = sums();
 let left = 0;
-for (const { kit, slice, archs } of slices()) {
-  say(`   ${kit} ${slice}: ${archs}`);
-  if (!/simulator|maccatalyst/.test(slice) && /arm64e/.test(archs)) left += 1;
+for (const { slice, archs } of slices()) if (!/simulator|maccatalyst/.test(slice) && /arm64e/.test(archs)) left += 1;
+say(`   device slices with arm64e: ${left}`);
+try {
+  sh('ruby', [script, pods]);
+  say('   the Podfile\'s post_install check (withMetaSdk.js, CHECK): passed');
+} catch (error) {
+  say(`   the Podfile's post_install check (withMetaSdk.js, CHECK): STOPPED\n   ${String(error.stderr).trim().split('\n')[0]}`);
+  left += 1;
 }
-say(`   device slices that still have arm64e: ${left}`);
-sh('ruby', [script, pods]);
-say('   run again over the thinned Pods: no error');
+say(`   files under Pods/ after the check: ${sums() === before ? 'every one as it was (sha1)' : 'CHANGED'}`);
+if (sums() !== before) left += 1;
+say(`   signed: ${slices().map(({ xcframework }) => `${path.basename(xcframework)} ${fs.existsSync(path.join(xcframework, '_CodeSignature')) ? '_CodeSignature' : 'no _CodeSignature'}`).filter((line, index, all) => all.indexOf(line) === index).join(', ')}`);
 
 // 2. Compile and link the module against the real headers.
 const include = path.join(work, 'include');
@@ -139,13 +145,19 @@ say('\n4. Names the app relies on, in the device binary of FBSDKCoreKit:');
 const core = slices().find(({ kit, slice }) => kit === 'FBSDKCoreKit' && !/simulator|maccatalyst/.test(slice)).binary;
 const text = fs.readFileSync(core).toString('latin1');
 for (const name of ['FacebookAppID', 'FacebookClientToken', 'FacebookDisplayName', 'FacebookAutoLogAppEventsEnabled', 'FacebookAdvertiserIDCollectionEnabled',
-  'FBSDKAutoLogMetaDataEnabled', 'FBSDKAutoLogProductImprovementEnabled', 'FacebookCodelessDebugLogEnabled', 'FBSDKAemAutoSetupEnabled', 'FBSDKAutoAppLinkEnabled',
+  'FacebookCodelessDebugLogEnabled', 'FBSDKAemAutoSetupEnabled', 'FBSDKAutoAppLinkEnabled',
   'com.facebook.sdk:FBSDKIsSkAdNetworkInstallReported', 'com.facebook.sdk:FBSDKFeatureManager.FBSDKFeature']) {
   say(`   ${text.includes(name) ? 'found  ' : 'MISSING'} ${name}`);
   if (!text.includes(name)) failed += 1;
 }
+// What came with 19.0.0 and must not be in this version: the keys are written
+// false in Info.plist all the same, for the version that reads them.
+for (const name of ['FBSDKAutoLogMetaDataEnabled', 'FBSDKAutoLogProductImprovementEnabled', 'MetadataCollection']) {
+  say(`   ${text.includes(name) ? 'FOUND  ' : 'absent '} ${name}`);
+  if (text.includes(name)) failed += 1;
+}
 const info = JSON.parse(sh('plutil', ['-convert', 'json', '-o', '-', path.join(path.dirname(core), 'Info.plist')]));
 say(`   FBSDKCoreKit.framework: version ${info.CFBundleShortVersionString}, MinimumOSVersion ${info.MinimumOSVersion}`);
 
-if (left || failed) { say(`\nFAILED: ${left} slices with arm64e, ${failed} other failures`); process.exit(1); }
+if (left || failed) { say(`\nFAILED: ${left} in the arm64e check, ${failed} other failures`); process.exit(1); }
 say('\nOK');

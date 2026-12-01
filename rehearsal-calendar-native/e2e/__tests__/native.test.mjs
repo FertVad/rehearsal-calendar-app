@@ -168,3 +168,15 @@ test("a device log that does not say so, says it started, or names a host of Met
     + "2026-12-01 09:14:27.300 Df Rehearsly[96024:3ae7c01] [com.apple.network:connection] nw_endpoint ep1.facebook.com\n"),
   ["the log names Meta's hosts: graph.facebook.com, ep1.facebook.com"]);
 });
+
+test("a run whose device log showed Meta's SDK ends 1, whatever the machine does after", () => {
+  // The runner's exit code is made of one flag (exitCode, e2e/midnight.mjs):
+  // a machine that fails later ends 75, "not the change", unless the flag is
+  // up. Meta's SDK on the simulator is the change, so it raises the flag.
+  const runner = fs.readFileSync(path.join(import.meta.dirname, '..', 'run.mjs'), 'utf8');
+  const from = runner.indexOf('const meta = metaInDeviceLog(text);');
+  const failure = runner.slice(from, runner.indexOf("console.error('[e2e] FAILED: Meta\\'s SDK on the simulator", from));
+  assert.ok(from > 0 && failure.length > 0, 'the runner reads the device log for Meta\'s SDK');
+  assert.match(failure, /^\s*flowsFailed = true;$/m);
+  assert.match(runner, /process\.exitCode = exitCode\(\{ failed: flowsFailed, error: machine \? 'machine' : 'error' \}\);/);
+});

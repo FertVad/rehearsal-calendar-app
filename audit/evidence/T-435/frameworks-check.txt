@@ -1,36 +1,28 @@
-T-435: node audit/evidence/T-435/check-frameworks.mjs e2e/out/t435/frameworks .
-(from rehearsal-calendar-native, 01.12.2026, plugins at b52b0f9e). The three
-zips are the release's own (github.com/meta/facebook-ios-sdk/releases/tag/v19.0.1);
-they are not kept in the repository.
+T-435: node ../audit/evidence/T-435/check-frameworks.mjs e2e/out/t435/frameworks-18 .
+(from rehearsal-calendar-native, 01.12.2026, review round 1, the plugin at
+18.0.3). The three zips are the release's own per-kit ones
+(github.com/facebook/facebook-ios-sdk/releases/tag/v18.0.3); they are not kept
+in the repository.
 
-FBSDKCoreKit_Basics.zip 801997 bytes, sha1 ebcea47015d4702d8b5b014af8521255899915e1
-FBAEMKit.zip 3553613 bytes, sha1 b1ebb98778077737924f80e7f3e840beff1898e8
-FBSDKCoreKit.zip 26118309 bytes, sha1 732b6793a43208f6e2802e90ef90f18e9e573689
+FBSDKCoreKit_Basics.zip 602761 bytes, sha1 06f17ae1265a10caf842c365d9144bd755951ce5
+FBAEMKit.zip 2646829 bytes, sha1 6652f08e20c6e53dbda85eaefde84eabaf0c476d
+FBSDKCoreKit.zip 18800747 bytes, sha1 534662b477ff7ce2f3f66fcc51f61151cd81211c
 
 1. Architectures as released:
-   FBSDKCoreKit_Basics ios-arm64_arm64e: arm64 arm64e
-   FBSDKCoreKit_Basics ios-arm64_arm64e_x86_64-maccatalyst: x86_64 arm64 arm64e
+   FBSDKCoreKit_Basics ios-arm64: arm64
+   FBSDKCoreKit_Basics ios-arm64_x86_64-maccatalyst: x86_64 arm64
    FBSDKCoreKit_Basics ios-arm64_x86_64-simulator: x86_64 arm64
-   FBAEMKit ios-arm64_arm64e: arm64 arm64e
-   FBAEMKit ios-arm64_arm64e_x86_64-maccatalyst: x86_64 arm64 arm64e
+   FBAEMKit ios-arm64: arm64
+   FBAEMKit ios-arm64_x86_64-maccatalyst: x86_64 arm64
    FBAEMKit ios-arm64_x86_64-simulator: x86_64 arm64
-   FBSDKCoreKit ios-arm64_arm64e: arm64 arm64e
-   FBSDKCoreKit ios-arm64_arm64e_x86_64-maccatalyst: x86_64 arm64 arm64e
+   FBSDKCoreKit ios-arm64: arm64
+   FBSDKCoreKit ios-arm64_x86_64-maccatalyst: x86_64 arm64
    FBSDKCoreKit ios-arm64_x86_64-simulator: x86_64 arm64
    layout: FBSDKCoreKit_Basics/FBSDKCoreKit_Basics.xcframework
-
-   After the Podfile's post_install step (withMetaSdk.js, THIN):
-   FBSDKCoreKit_Basics ios-arm64_arm64e: arm64
-   FBSDKCoreKit_Basics ios-arm64_arm64e_x86_64-maccatalyst: x86_64 arm64 arm64e
-   FBSDKCoreKit_Basics ios-arm64_x86_64-simulator: x86_64 arm64
-   FBAEMKit ios-arm64_arm64e: arm64
-   FBAEMKit ios-arm64_arm64e_x86_64-maccatalyst: x86_64 arm64 arm64e
-   FBAEMKit ios-arm64_x86_64-simulator: x86_64 arm64
-   FBSDKCoreKit ios-arm64_arm64e: arm64
-   FBSDKCoreKit ios-arm64_arm64e_x86_64-maccatalyst: x86_64 arm64 arm64e
-   FBSDKCoreKit ios-arm64_x86_64-simulator: x86_64 arm64
-   device slices that still have arm64e: 0
-   run again over the thinned Pods: no error
+   device slices with arm64e: 0
+   the Podfile's post_install check (withMetaSdk.js, CHECK): passed
+   files under Pods/ after the check: every one as it was (sha1)
+   signed: FBSDKCoreKit_Basics.xcframework _CodeSignature, FBAEMKit.xcframework _CodeSignature, FBSDKCoreKit.xcframework _CodeSignature
 
 2. RehearslyMeta.m against the frameworks' headers:
    simulator Release: compiled
@@ -45,12 +37,12 @@ FBSDKCoreKit.zip 26118309 bytes, sha1 732b6793a43208f6e2802e90ef90f18e9e573689
      the SDK's symbols it needs: _FBLinkable_UIPasteboard_FBSDKPasteboard
 
 3. Privacy manifests in the device frameworks:
-   FBSDKCoreKit_Basics ios-arm64_arm64e: NSPrivacyTracking false, domains []
+   FBSDKCoreKit_Basics ios-arm64: NSPrivacyTracking false, domains []
      collects OtherDataTypes: linked false, tracking false, for Analytics
      API UserDefaults: CA92.1
-   FBAEMKit ios-arm64_arm64e: NSPrivacyTracking false, domains []
+   FBAEMKit ios-arm64: NSPrivacyTracking false, domains []
      API UserDefaults: CA92.1
-   FBSDKCoreKit ios-arm64_arm64e: NSPrivacyTracking true, domains ["ep1.facebook.com"]
+   FBSDKCoreKit ios-arm64: NSPrivacyTracking true, domains ["ep1.facebook.com"]
      collects OtherDataTypes: linked false, tracking false, for Analytics
      collects CrashData: linked false, tracking false, for AppFunctionality
      collects DeviceID: linked true, tracking true, for ThirdPartyAdvertising, AppFunctionality, Analytics
@@ -62,29 +54,32 @@ FBSDKCoreKit.zip 26118309 bytes, sha1 732b6793a43208f6e2802e90ef90f18e9e573689
    found   FacebookDisplayName
    found   FacebookAutoLogAppEventsEnabled
    found   FacebookAdvertiserIDCollectionEnabled
-   found   FBSDKAutoLogMetaDataEnabled
-   found   FBSDKAutoLogProductImprovementEnabled
    found   FacebookCodelessDebugLogEnabled
    found   FBSDKAemAutoSetupEnabled
    found   FBSDKAutoAppLinkEnabled
    found   com.facebook.sdk:FBSDKIsSkAdNetworkInstallReported
    found   com.facebook.sdk:FBSDKFeatureManager.FBSDKFeature
-   FBSDKCoreKit.framework: version 1.0, MinimumOSVersion 15.0
+   absent  FBSDKAutoLogMetaDataEnabled
+   absent  FBSDKAutoLogProductImprovementEnabled
+   absent  MetadataCollection
+   FBSDKCoreKit.framework: version 1.0, MinimumOSVersion 12.0
 
 OK
 
 What it shows.
-- 2: the object compiled for the simulator, Release too, and every Debug object
-  names no class of the SDK at all. kReleaseBuild and kRealDevice are constants
-  of the compilation, so what follows the refusal in `start` is not in the
-  binary: there is nothing there that could start the SDK. Only the device's
-  Release object refers to FBSDKApplicationDelegate and FBSDKFeatureManager,
-  and it links against the 19.0.1 framework — the names the module uses exist.
-- 1: the released device slices do carry arm64e (facebook-ios-sdk #3997), and
-  the Podfile's step leaves arm64 alone; a second run over them is a no-op.
-- The zips are the per-kit ones; CocoaPods takes FacebookSDK_Dynamic.xcframework.zip
-  (49.1 MB, the podspec's source), laid out as XCFrameworks/<kit>.xcframework.
-  The step's glob takes both layouts, and stops `pod install` if a slice stays.
+- 1: the released 18.0.3 device slices are arm64 only — there is nothing to
+  strip. The Podfile's check passes over them and leaves every file as it was.
+  (On 18.1.1 the same check stops CocoaPods: pod-install.txt, 3.)
+- 2: the module compiles and links against 18.0.3 — every name it uses exists
+  there, FBSDKFeatureMetadataCollection taken out. The object compiled for
+  the simulator, Release too, and every Debug object names no class of the
+  SDK at all: kReleaseBuild and kRealDevice are constants of the compilation,
+  so what follows the refusal in `start` is not in the binary. Only the
+  device's Release object refers to FBSDKApplicationDelegate and
+  FBSDKFeatureManager.
+- 3: the privacy manifests of 18.0.3 say what 19.0.1's said, word for word.
+- 4: the keys the app writes and the SKAdNetwork mark it reads are in the
+  binary; screen titles and "product improvement" are not in this version.
 
-What it does not show: `pod install` and a build of the whole app. Neither fits
-a ten-minute command on this Mac (e2e-release.txt).
+What it does not show: `pod install` with React Native's pods and a build of
+the whole app. Neither fits a ten-minute command on this Mac (e2e-release.txt).

@@ -116,7 +116,11 @@ const DEVICE = storeLocale
   : { name: 'Rehearsly E2E', type: 'com.apple.CoreSimulator.SimDeviceType.iPhone-16' };
 
 const step = (text) => console.log(`[e2e] ${text}`);
-/** A batch of flows failed: the run ends 1 however it stops after (exitCode, e2e/midnight.mjs). */
+/**
+ * A batch of flows failed, or the Release app's device log showed Meta's SDK
+ * on the simulator: the run ends 1 however it stops after (exitCode,
+ * e2e/midnight.mjs) — a machine that fails later does not make it 75.
+ */
 let flowsFailed = false;
 
 /** The machine is not ready: nothing the change under test did. Exit 75. */
@@ -649,6 +653,7 @@ function watchDevice(udid) {
       step('the Release app\'s device log: Meta\'s SDK was not started (simulator), and no host of Meta\'s is named');
       return;
     }
+    flowsFailed = true;
     process.exitCode = 1;
     console.error('[e2e] FAILED: Meta\'s SDK on the simulator (plugins/meta-sdk, src/shared/services/metaSdk.ts):');
     for (const line of meta) console.error(`[e2e]   ${line}`);
@@ -912,7 +917,7 @@ async function reportSafari(artifacts, ran) {
 main()
   .catch((error) => {
     const machine = error instanceof EnvironmentError;
-    const why = !machine ? '' : flowsFailed ? 'stopped, a flow had already failed (junit.xml): ' : 'not ready, not the change: ';
+    const why = !machine ? '' : flowsFailed ? 'stopped, the run had already failed (above; junit.xml): ' : 'not ready, not the change: ';
     console.error(`[e2e] ${why}${error.message}`);
     process.exitCode = exitCode({ failed: flowsFailed, error: machine ? 'machine' : 'error' });
   })

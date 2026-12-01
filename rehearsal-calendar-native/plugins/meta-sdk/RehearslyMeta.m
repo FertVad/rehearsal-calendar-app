@@ -5,11 +5,21 @@
 // Copied into the app target by withMetaSdk.js; ios/ is made anew by `expo
 // prebuild`, so the source lives in plugins/.
 //
+// FBSDKCoreKit 18.0.3 (why this version: withMetaSdk.js). What is said of the
+// SDK here was read in its sources at the tag v18.0.3
+// (audit/evidence/T-435/SOURCES.md) and is to be read again when the version
+// changes.
+//
 // The SDK does nothing until it is started: it has no +load and no
 // constructor, and every request it makes follows from
 // -[FBSDKApplicationDelegate application:didFinishLaunchingWithOptions:]
-// (ApplicationDelegate.swift of 19.0.1, initializeSDK). That call is here, in
-// `start`, and nowhere else. The app's JS decides whether to call `start`
+// (ApplicationDelegate.swift 327–349 and 65–106, initializeSDK and
+// doSDKSetup). That call is here, in `start`, and nowhere else. It comes late,
+// from JS, after the app became active — the SDK allows for it
+// (handleDeferredActivationIfNeeded, 113–119: "If SDK initialization is
+// deferred until after the applicationDidBecomeActive notification is
+// received, then we need to manually perform this work"), so the install of
+// the first launch is counted. The app's JS decides whether to call `start`
 // (src/shared/services/metaSdk.ts, from the facts `facts` gives it): a Release
 // build on a real device, with the app's Meta keys, in an App Store storefront
 // where it is allowed. `start` refuses the first three again by itself — a
@@ -111,17 +121,17 @@ RCT_EXPORT_METHOD(start : (RCTPromiseResolveBlock)resolve reject : (RCTPromiseRe
       // texts (PrivacyProtection and what is under it: suggested events),
       // crash and error reports (Instrument), wrapping the app's link
       // handlers (AEMAutoSetup — its Info.plist key, set to false, would log
-      // an event on every launch). And screen titles and link addresses
-      // (MetadataCollection), which Info.plist refuses too, so that one does
-      // not rest on a single switch. The SDK keeps a refusal per feature and
-      // version in NSUserDefaults and reads it before it asks the server
-      // (_FeatureManager.swift, isEnabled), so it is written before the start.
+      // an event on every launch). 18.0.3 has no feature for screen titles
+      // and link addresses (FBSDKFeatureMetadataCollection came with 19.0.0):
+      // a version that has it must have it refused here too. The SDK keeps a
+      // refusal per feature and version in NSUserDefaults and reads it before
+      // it asks the server (_FeatureManager.swift 25–38 and 51–62, isEnabled
+      // and check), so it is written before the start.
       const FBSDKFeature refused[] = {
         FBSDKFeatureCodelessEvents,
         FBSDKFeatureAAM,
         FBSDKFeaturePrivacyProtection,
         FBSDKFeatureInstrument,
-        FBSDKFeatureMetadataCollection,
         FBSDKFeatureAEMAutoSetup,
       };
       for (size_t index = 0; index < sizeof(refused) / sizeof(refused[0]); index++) {

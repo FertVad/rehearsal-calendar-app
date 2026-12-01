@@ -20,7 +20,7 @@
 //
 // Once per install, not once per launch (T-435). Meta's SDK is in the app now
 // and sets conversion values of its own, by its own scheme, when its server
-// lets it (FBSDKAppEvents.m of 19.0.1: updatePostbackConversionValue:0 once,
+// lets it (FBSDKAppEvents.m of 18.0.3, 1082–1106: updatePostbackConversionValue:0 once,
 // under the mark below, then FBSDKSKAdNetworkReporter's values). Apple says of
 // the 3.0 call that only "a valid conversion value greater than the previous
 // value" counts; of the 4.0 call it says no such thing — lockWindow:NO
@@ -43,9 +43,10 @@
 
 // iOS took our value once in this install.
 static NSString *const kRegistered = @"RehearslyAttributionInstallRegistered";
-// FBSDKCoreKit 19.0.1, FBSDKAppEvents.m: set in NSUserDefaults.standardUserDefaults
-// right after the SDK's own updatePostbackConversionValue:0, before its
-// reporter is enabled. To be read again when the pod's version changes.
+// FBSDKCoreKit 18.0.3, FBSDKAppEvents.m 1085–1092: set in
+// NSUserDefaults.standardUserDefaults right after the SDK's own
+// updatePostbackConversionValue:0, before its reporter is enabled (1094–1103).
+// To be read again when the pod's version changes.
 static NSString *const kMetaRegistered = @"com.facebook.sdk:FBSDKIsSkAdNetworkInstallReported";
 
 @interface RehearslyAttribution : NSObject <RCTBridgeModule>
