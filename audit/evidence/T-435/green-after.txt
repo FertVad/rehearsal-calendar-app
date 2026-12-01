@@ -1,0 +1,45 @@
+T-435, green after — 01.12.2026, Node 26.13.0, from rehearsal-calendar-native.
+
+node --test plugins/meta-sdk/__tests__/meta-sdk.test.mjs \
+            plugins/install-attribution/__tests__/attribution.test.mjs \
+            e2e/__tests__/native.test.mjs
+  tests 22  pass 22  fail 0
+  (meta-sdk 8: the pod alone and exact; the arm64e step; the Info.plist keys;
+   no fb scheme, query schemes, SKAdNetworkItems, tracking prompt; the module
+   in the target once; one start, past its refusals, the features refused
+   before it; nothing about the person in the app's and the plugins' sources;
+   no privacy manifest of the app's against the SDK's.
+   attribution 5: the calls; once per install and never after the SDK's mark;
+   nothing else asked of iOS; one call in App.tsx, our value before the SDK.
+   native 9, two of them new: the Release device log's check.)
+
+npm run test:unit -- --silent        (Jest, frontend and backend)
+  Test Suites: 1 failed, 273 passed, 274 total
+  Tests:       8 failed, 3638 passed, 3646 total
+  The one that failed is server/__tests__/startup/runtimeStartup.test.js —
+  "copied entrypoint must provide an owned HTTP listener": it starts a copy of
+  the server and waits for its listener, which the developer's sandbox does not
+  give. The task does not touch the server (git diff 137d3a15 -- server: only
+  scripts/test.mjs, two lines that add the plugin's test to npm test).
+  Frontend alone, before the docs: 174 suites, 2020 tests, all passed —
+  metaSdk.test.ts (the decision on every case) and attribution.test.ts among them.
+
+npx tsc --noEmit                      no output
+npm run check:dead                    no findings (knip, both modes)
+npm run lint                          0 errors (685 warnings, none in the new files)
+npm run check:secrets                 {"summary":"pass", … "findings":0,"errors":0}
+
+npm test stops at its first stage here, and not on this change:
+  scripts/__tests__/check-secrets.test.mjs   30 of 33 — the three that fail
+    make files with forbidden names (.env, keys) in a synthetic repository,
+    which the sandbox's OS rule refuses ("synthetic Git fixture operation
+    succeeds: 128 !== 0");
+  e2e/__tests__/lock.test.mjs                2 fail — they need `ps`, which
+    the sandbox does not run (docs/e2e.md, "A run that died").
+  Neither file, nor what they test, is changed by the task
+  (git diff --stat 137d3a15 -- scripts e2e/lock.mjs e2e/__tests__/lock.test.mjs e2e/watchdog.mjs: empty).
+  The other stages were run one by one: e2e's and the plugins' node tests
+  144 of 146 (the two above), Jest as above.
+
+Not run here: the browser tests of the admin pages (the task changes nothing
+of theirs), the PG checks (no server change), and e2e — e2e-release.txt.

@@ -89,8 +89,11 @@ test('Info.plist names the app to Meta and asks for the install and the launch o
   assert.equal(info.FacebookAutoLogAppEventsEnabled, true);
   // Everything else the SDK has a key for is off.
   const off = ['FacebookAdvertiserIDCollectionEnabled', 'FBSDKAutoLogMetaDataEnabled', 'FBSDKAutoLogProductImprovementEnabled',
-    'FacebookCodelessDebugLogEnabled', 'FBSDKAemAutoSetupEnabled', 'FBSDKAutoAppLinkEnabled'];
+    'FacebookCodelessDebugLogEnabled', 'FBSDKAutoAppLinkEnabled'];
   for (const key of off) assert.equal(info[key], false, `${key} must be false`);
+  // Not FBSDKAemAutoSetupEnabled: false there makes the SDK log an opt-out
+  // event on every launch; the module refuses the feature before the start.
+  assert.equal('FBSDKAemAutoSetupEnabled' in info, false);
   // And no key of the SDK's but these: a new one is a new decision.
   const known = new Set(['FacebookAppID', 'FacebookDisplayName', 'FacebookClientToken', 'FacebookAutoLogAppEventsEnabled', ...off]);
   assert.deepEqual(Object.keys(info).filter((key) => /^(Facebook|FBSDK)/.test(key) && !known.has(key)), []);

@@ -270,3 +270,22 @@ export function checkReleaseBundle({ js, bytecode, apiUrl }) {
   if (/rehearsly\.me\/api/.test(text)) problems.push('the app\'s bytecode carries rehearsly.me/api');
   if (problems.length) throw new Error(`The Release build could reach another API: ${problems.join('; ')}`);
 }
+
+/**
+ * What the Release app's device log says of Meta's SDK, as problems; none
+ * when it is as it must be on a simulator (T-435). The SDK is in the app for
+ * Meta's ads to count an install and a launch, on real devices only: a run of
+ * e2e that reached Meta would put an install into Events Manager every time.
+ * So the app must have said it did not start the SDK, and why — "simulator";
+ * must not have said it started it; and no host of Meta's may be named in
+ * anything the app's process logged. ("com.facebook.react.log" is React
+ * Native's log category, not a host.)
+ */
+export function metaInDeviceLog(text) {
+  const problems = [];
+  if (!text.includes('[Meta] the SDK is not started: simulator')) problems.push('the app did not say "[Meta] the SDK is not started: simulator"');
+  if (text.includes('[Meta] the SDK is started')) problems.push('the app said it started Meta\'s SDK');
+  const hosts = [...new Set(text.match(/[\w.-]*\b(?:facebook\.com|facebook\.net|fbcdn\.net|fbsbx\.com|fb\.com)\b/g) ?? [])];
+  if (hosts.length) problems.push(`the log names Meta's hosts: ${hosts.slice(0, 5).join(', ')}`);
+  return problems;
+}

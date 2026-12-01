@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { appStamp, builtFrom, checkReleaseBundle, inputsHash, installedMismatch, MachineError, RELEASE_FLOWS,
+import { appStamp, builtFrom, checkReleaseBundle, inputsHash, installedMismatch, MachineError, metaInDeviceLog, RELEASE_FLOWS,
   requireInstalledAsLocked, run, splitFlows } from '../native.mjs';
 
 const API = 'http://127.0.0.1:3001/api';
@@ -146,4 +146,25 @@ test('a Release bundle that could reach another API is refused', () => {
   refused({ ...good, js: `${bundled(API)}\n__d(function(){},12,[],"/app/.env.local");` }, /env files/);
   refused({ ...good, bytecode: bytecodeOf('\0https://rehearsly.me/api\0') }, /does not carry .*rehearsly\.me\/api/);
   refused({ ...good, bytecode: bytecodeOf(`\0${API}\0https://rehearsly.me/api\0`) }, /carries rehearsly\.me\/api/);
+});
+
+// T-435: on a simulator Meta's SDK is never started, and the Release app's
+// device log is where a run shows it. Lines as `log stream --style compact`
+// writes them (e2e/out/release-device.log).
+const said = (message) => `2026-12-01 09:14:26.034 I  Rehearsly[96024:3ae7bed] [com.facebook.react.log:javascript] ${message}`;
+const NOT_STARTED = said("'[WARN] [Meta] the SDK is not started: simulator'");
+
+test("a device log that says Meta's SDK was not started on the simulator passes", () => {
+  assert.deepEqual(metaInDeviceLog(`${said("Running \"main\"")}\n${NOT_STARTED}\n`), []);
+});
+
+test("a device log that does not say so, says it started, or names a host of Meta's is a failure", () => {
+  assert.deepEqual(metaInDeviceLog(said("Running \"main\"")), ['the app did not say "[Meta] the SDK is not started: simulator"']);
+  assert.deepEqual(metaInDeviceLog(""), ['the app did not say "[Meta] the SDK is not started: simulator"']);
+  // Another reason is not this one: a simulator that was told "storefront closed" was taken for a device.
+  assert.equal(metaInDeviceLog(said("'[WARN] [Meta] the SDK is not started: storefront closed'")).length, 1);
+  assert.deepEqual(metaInDeviceLog(`${NOT_STARTED}\n${said("'[WARN] [Meta] the SDK is started'")}`), ["the app said it started Meta's SDK"]);
+  assert.deepEqual(metaInDeviceLog(`${NOT_STARTED}\n2026-12-01 09:14:27.100 Df Rehearsly[96024:3ae7c01] [com.apple.CFNetwork:Default] Connection 4: connecting to graph.facebook.com:443\n`
+    + "2026-12-01 09:14:27.300 Df Rehearsly[96024:3ae7c01] [com.apple.network:connection] nw_endpoint ep1.facebook.com\n"),
+  ["the log names Meta's hosts: graph.facebook.com, ep1.facebook.com"]);
 });

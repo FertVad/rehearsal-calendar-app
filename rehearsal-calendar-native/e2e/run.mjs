@@ -65,7 +65,7 @@ import { getText } from './http.mjs';
 import { mergeJunit } from './junit.mjs';
 import { LOCK, takeLock } from './lock.mjs';
 import { exitCode, flattenBatches, limitMs, nextStep, startClock, turnDay } from './midnight.mjs';
-import { appPath, buildApp, builtFrom, checkReleaseBundle, inputsHash, MachineError, prepareProject, requireInstalledAsLocked, splitFlows } from './native.mjs';
+import { appPath, buildApp, builtFrom, checkReleaseBundle, inputsHash, MachineError, metaInDeviceLog, prepareProject, requireInstalledAsLocked, splitFlows } from './native.mjs';
 import { firstSafari, runsFreshSafari, safariLaunches, safariVerdict } from './safari.mjs';
 import { localDate, seed } from './seed.mjs';
 
@@ -637,11 +637,21 @@ function watchDevice(udid) {
     // Errors and faults only ("2026-11-08 00:34:51.437 E  Rehearsly[…] …"),
     // each said once: the debug level has the ATS dictionary's NSException* keys.
     const said = new Set();
-    const fatal = (fs.existsSync(log) ? fs.readFileSync(log, 'utf8') : '').split('\n')
+    const text = fs.existsSync(log) ? fs.readFileSync(log, 'utf8') : '';
+    const fatal = text.split('\n')
       .filter((line) => /^\S+ \S+ [EF]\s/.test(line) && /Exception|Cannot find native module|EXFatal|RCTFatal|Fatal/i.test(line))
       .filter((line) => { const what = line.replace(/^.*?\]\s*/, ''); return !said.has(what) && said.add(what); });
     step(`the Release app's device log: ${fatal.length} error(s) of a failed start (${log})`);
     for (const line of fatal.slice(0, 10)) step(`  ${line.slice(0, 300)}`);
+    // Meta's SDK is not started on a simulator, and the log shows it (T-435).
+    const meta = metaInDeviceLog(text);
+    if (!meta.length) {
+      step('the Release app\'s device log: Meta\'s SDK was not started (simulator), and no host of Meta\'s is named');
+      return;
+    }
+    process.exitCode = 1;
+    console.error('[e2e] FAILED: Meta\'s SDK on the simulator (plugins/meta-sdk, src/shared/services/metaSdk.ts):');
+    for (const line of meta) console.error(`[e2e]   ${line}`);
   };
 }
 

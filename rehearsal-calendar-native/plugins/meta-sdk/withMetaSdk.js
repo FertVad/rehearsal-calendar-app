@@ -19,7 +19,12 @@
  * - every other switch it has for sending more, off: the advertising
  *   identifier, screen titles and link addresses (on by default since 19.0.0),
  *   "product improvement" samples of the screen (the same), the codeless debug
- *   event, wrapping the app's link handlers, auto app links.
+ *   event, auto app links.
+ * FBSDKAemAutoSetupEnabled is left out on purpose: set to false it makes the
+ * SDK log an event of its own on every launch (fb_mobile_aem_auto_setup_opt_out,
+ * ApplicationDelegate.swift, initializeAEMAutoSetup). What it would refuse —
+ * the SDK wrapping the app's link handlers — RehearslyMeta.m refuses before
+ * the start, with the other features only Meta's server could switch on.
  * No fb… URL scheme and no LSApplicationQueriesSchemes: the SDK asks for them
  * only for its dialogs (FBSDKBridgeAPIRequest.m, validateURLSchemes). No
  * SKAdNetworkItems (for apps that show ads), no tracking prompt.
@@ -86,7 +91,6 @@ const withKeys = (config, { appId, displayName, clientToken }) => withInfoPlist(
     FBSDKAutoLogMetaDataEnabled: false,
     FBSDKAutoLogProductImprovementEnabled: false,
     FacebookCodelessDebugLogEnabled: false,
-    FBSDKAemAutoSetupEnabled: false,
     FBSDKAutoAppLinkEnabled: false,
   });
   return mod;

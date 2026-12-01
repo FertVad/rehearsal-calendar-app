@@ -64,7 +64,14 @@ is not in git and in the main checkout is the project releases are built from
   `.env` module; and the Hermes bytecode the app runs carries the local address
   and no `rehearsly.me/api`. The Release flows run first, the app's device log
   streamed to `e2e/out/release-device.log`; a failed start prints its errors
-  (`MissingCalendarPListValueException`, `Cannot find native module …`).
+  (`MissingCalendarPListValueException`, `Cannot find native module …`). The
+  same log is then read for Meta's SDK (T-435, `metaInDeviceLog` in
+  `e2e/native.mjs`): the app must have said `[Meta] the SDK is not started:
+  simulator`, must not have said it started it, and no host of Meta's
+  (`facebook.com`, `facebook.net`, `fbcdn.net`, `fbsbx.com`, `fb.com`) may be
+  named in it; otherwise the run fails with `FAILED: Meta's SDK on the
+  simulator`. An e2e run that reached Meta would be an install in Events
+  Manager every time.
 - **Builds.** Before the database, the server, Metro and the simulator start,
   under the e2e lock (T-231). `-jobs 4` on 8 GB (eight compilers of React
   Native's C++ fit worse), `ONLY_ACTIVE_ARCH=YES` (Release builds x86_64 too

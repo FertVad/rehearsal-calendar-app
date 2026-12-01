@@ -109,11 +109,12 @@ RCT_EXPORT_METHOD(start : (RCTPromiseResolveBlock)resolve reject : (RCTPromiseRe
       // refuse: events from taps with no code (codeless), matching by what is
       // typed into fields (AAM), on-device models that read the screen's
       // texts (PrivacyProtection and what is under it: suggested events),
-      // crash and error reports (Instrument). And the two Info.plist already
-      // refuses, so neither rests on one switch: screen titles and link
-      // addresses (MetadataCollection), wrapping the app's link handlers
-      // (AEMAutoSetup). The SDK keeps a refusal per feature and version in
-      // NSUserDefaults and reads it before it asks the server
+      // crash and error reports (Instrument), wrapping the app's link
+      // handlers (AEMAutoSetup — its Info.plist key, set to false, would log
+      // an event on every launch). And screen titles and link addresses
+      // (MetadataCollection), which Info.plist refuses too, so that one does
+      // not rest on a single switch. The SDK keeps a refusal per feature and
+      // version in NSUserDefaults and reads it before it asks the server
       // (_FeatureManager.swift, isEnabled), so it is written before the start.
       const FBSDKFeature refused[] = {
         FBSDKFeatureCodelessEvents,
