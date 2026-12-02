@@ -60,7 +60,8 @@ is not in git and in the main checkout is the project releases are built from
   runs without `-f`, so an error page can get an archive's name; anything
   else in the cache, another version's archives too, is removed. The run says
   how many of the six were there (`React Native's archives: 6 of 6 …`); with
-  all six `e2e/out/prepare.log` has no curl progress (`% Total`). To make the
+  all six `e2e/out/prepare.log` has no curl progress (`% Total`) and
+  `pod install` took 94 s here (`audit/evidence/T-441/generation.txt`). To make the
   next project download them anew, delete `e2e/.artifacts`.
 - **The packages.** Prebuild runs with `--no-install` on the tree's
   `node_modules`, and autolinking links what is there, so before anything is

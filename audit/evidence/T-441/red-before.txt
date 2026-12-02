@@ -1,0 +1,43 @@
+T-441, red before: the tests of 05561f40 on the code before it.
+
+  git restore --source=11e4aef0 -- e2e/native.mjs
+  node --test e2e/__tests__/artifacts.test.mjs
+  git restore --source=HEAD -- e2e/native.mjs
+
+All eight fail, and all at the same place: the old e2e/native.mjs has no
+keepArtifacts and no restoreArtifacts — it keeps nothing of Pods. The tests
+stop there on purpose (`has()`): the old prepareProject takes no fakes, so
+calling it would have run the real expo prebuild and pod install on
+e2e/.native. So what this run shows is that the code is absent, not what the
+old code does with the folders; that it downloads every time is in
+e2e/out/prepare.log of 02.12.2026 22:24 (generation.txt, the last lines).
+
+✖ the three folders go to the cache and come back into a new Pods (28.976959ms)
+✖ an archive already in Pods is left as it is (1.237417ms)
+✖ a download cut off is not kept: the podspecs' temporary name, and whatever is not an archive's name (0.731583ms)
+✖ a file with an archive's name that is not a whole gzip is not kept: curl saves a server's error page too (0.896834ms)
+✖ another version's archives are removed from the cache, and whatever else is in it (1.210208ms)
+✖ a second project downloads nothing: prebuild --clean removed Pods, and the archives are back before pod install (0.71025ms)
+✖ a pod install that fails does not lose what it downloaded: the next project fetches the rest only (0.597042ms)
+✖ another React Native: its archives are downloaded, the old ones leave the cache (0.454875ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 0
+ℹ fail 8
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 704.826709
+
+Each of the eight, as the first:
+
+test at e2e/__tests__/artifacts.test.mjs:42:1
+✖ the three folders go to the cache and come back into a new Pods (28.976959ms)
+  AssertionError [ERR_ASSERTION]: e2e/native.mjs keeps nothing of Pods: no keepArtifacts
+  + actual - expected
+
+  + 'undefined'
+  - 'function'
+
+      at has (file:///Users/vadimfertik/Desktop/reh_app-auto/rehearsal-calendar-native/e2e/__tests__/artifacts.test.mjs:30:10)
+      at TestContext.<anonymous> (file:///Users/vadimfertik/Desktop/reh_app-auto/rehearsal-calendar-native/e2e/__tests__/artifacts.test.mjs:43:3)
