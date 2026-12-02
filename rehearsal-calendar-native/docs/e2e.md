@@ -43,6 +43,25 @@ is not in git and in the main checkout is the project releases are built from
   app the supervisor names, only when its stamp is this tree's. Measured on the
   8 GB Mac: the hash 40 ms, prebuild 6 s, `pod install` 7 minutes — so the
   project is made only when the inputs change, not on every run.
+- **React Native's archives** (T-441). React Native 0.81's podspecs download six
+  archives with curl during `pod install` — Hermes, ReactNativeCore and
+  ReactNativeDependencies, debug and release, 190 MB from one CDN
+  (`repo1.maven.org` redirects to `repo.reactnative.dev`) — into
+  `Pods/hermes-engine-artifacts`, `Pods/ReactNativeCore-artifacts` and
+  `Pods/ReactNativeDependencies-artifacts`, and skip a file that is there.
+  `prebuild --clean` removes `ios/`, so every new project fetched them again;
+  on 02.12.2026 the CDN gave 60–90 KB/s and `pod install` ran out of its hour.
+  So `e2e/native.mjs` keeps them in `e2e/.artifacts` (not in git): the
+  archives of the project before go there before it is removed, come back
+  between prebuild and `pod install`, and what `pod install` downloaded goes
+  there when it ends, also when it fails. Kept is only an archive of the
+  installed React Native's version under its final name that `gzip -t` reads
+  to the end — the podspecs download to `<name>.download` and rename, and curl
+  runs without `-f`, so an error page can get an archive's name; anything
+  else in the cache, another version's archives too, is removed. The run says
+  how many of the six were there (`React Native's archives: 6 of 6 …`); with
+  all six `e2e/out/prepare.log` has no curl progress (`% Total`). To make the
+  next project download them anew, delete `e2e/.artifacts`.
 - **The packages.** Prebuild runs with `--no-install` on the tree's
   `node_modules`, and autolinking links what is there, so before anything is
   hashed or built `node_modules` is checked against `package-lock.json`
@@ -93,8 +112,9 @@ sign-in (`audit/evidence/T-227`).
 
 A task that changes `app.json`, `locales/`, `assets/` or the packages makes the
 next run generate the project and build Debug from it: pod install alone took
-145 s to 1782 s, by the network (React Native's tarballs come from Maven again
-for every new project) and the memory. So the supervisor's limit on the flows
+145 s to 1782 s, by the network (React Native's tarballs came from Maven again
+for every new project, until T-441 kept them — a new version of React Native
+still downloads its own) and the memory. So the supervisor's limit on the flows
 starts only when the project and the apps are done, at the line `startClock`
 prints (`E2E_LIMIT_FROM` in `tools/autodev/lib/checks.mjs`); counted from the
 start, it stopped T-261's run on 15.11.2026 before the first of nine flows.

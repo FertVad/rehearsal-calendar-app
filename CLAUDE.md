@@ -1246,6 +1246,9 @@ See [e2e.md](rehearsal-calendar-native/docs/e2e.md).
 (`expo prebuild --clean`, then `pod install`) whenever `app.json`, `locales/`,
 `assets/` or the packages changed — their hash stamps the project and every app
 built from it, and an app of other inputs (`E2E_APP` included) is not used.
+React Native's six archives that `pod install` downloads (190 MB) are kept
+between projects in `e2e/.artifacts` and put back into `Pods` before
+`pod install` (T-441); delete that folder to download them anew.
 `node_modules` must be what `package-lock.json` says (versions, and no package
 the lock lacks), or the run stops with 75 and asks for `npm ci`: the hash
 covers the lock, not what is installed. The

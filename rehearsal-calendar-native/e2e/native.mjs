@@ -27,6 +27,10 @@
  * start of every build, so all that includes them compiles again — ten
  * minutes of it here; clang's compilation cache (CLANG_ENABLE_COMPILE_CACHE,
  * in e2e/.build) takes what is unchanged from the build before.
+ *
+ * React Native's archives are kept between projects, in e2e/.artifacts
+ * (T-441, `keepArtifacts`): prebuild --clean makes ios/ anew, and pod
+ * install would fetch all six again.
  */
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -39,7 +43,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const NATIVE = path.join(ROOT, 'e2e', '.native');
 export const IOS = path.join(NATIVE, 'ios');
 export const WORKSPACE = path.join(IOS, 'Rehearsly.xcworkspace');
-const STAMP = path.join(NATIVE, 'inputs.sha256');
+/** React Native's archives, kept from one generated project to the next (`keepArtifacts`). */
+const ARTIFACTS = path.join(ROOT, 'e2e', '.artifacts');
 /** The flows run on the Release build; every other flow runs on Debug. */
 export const RELEASE_FLOWS = path.join(ROOT, 'e2e', 'release');
 
@@ -171,34 +176,138 @@ export function run(command, args, { cwd, env, log, timeout }) {
 }
 
 /**
+ * The folders React Native 0.81's podspecs download into, in Pods, and what
+ * their archives' names begin with: hermes-utils.rb 198-233, rncore.rb
+ * 128-129 and 176-199, rndependencies.rb 163-164 and 211-235 — each fetches
+ * `<name>-<version>-debug.tar.gz` and `…-release.tar.gz` with curl unless the
+ * file is there already.
+ */
+const DOWNLOADED = {
+  'hermes-engine-artifacts': 'hermes-ios',
+  'ReactNativeCore-artifacts': 'reactnative-core',
+  'ReactNativeDependencies-artifacts': 'reactnative-dependencies',
+};
+const archives = (version) => Object.entries(DOWNLOADED).flatMap(([folder, name]) => (version
+  ? ['debug', 'release'].map((configuration) => path.join(folder, `${name}-${version}-${configuration}.tar.gz`))
+  : []));
+
+/** The version of React Native installed in `root`: the one in its archives' names. */
+const reactNativeVersion = (root) => {
+  try { return JSON.parse(fs.readFileSync(path.join(root, 'node_modules', 'react-native', 'package.json'), 'utf8')).version ?? null; } catch { return null; }
+};
+
+/** A gzip archive that reads to its end: not an error page curl saved under the archive's name, not a part of one. */
+const wholeArchive = (file) => {
+  try { execFileSync('gzip', ['-t', file], { stdio: 'ignore' }); return true; } catch { return false; }
+};
+
+// The same file under a second name (a copy where a link cannot be made),
+// there under its own name only when it is all there. Nothing writes into an
+// archive once it has its name, so the two names stay one whole file.
+const place = (from, to) => {
+  const part = `${to}.part`;
+  fs.mkdirSync(path.dirname(to), { recursive: true });
+  fs.rmSync(part, { force: true });
+  try { fs.linkSync(from, part); } catch { fs.copyFileSync(from, part); }
+  fs.renameSync(part, to);
+};
+
+/**
+ * Keeps React Native's archives that are in `pods` in `cache`, for the next
+ * project (T-441). The podspecs download them into Pods — 190 MB from one
+ * CDN, repo.reactnative.dev behind repo1.maven.org — and skip a file that is
+ * there, but prebuild --clean makes ios/ anew, so every new project fetched
+ * them again: on 02.12.2026 at 60-90 KB/s, and pod install ran out of its
+ * hour.
+ *
+ * Only an archive of React Native's `version` under its final name, and only
+ * one gzip reads to the end: the podspecs download to `<name>.download` and
+ * rename, so a download cut off has no such name, and curl runs without -f,
+ * so a server's error page can get one. Whatever else is in the cache —
+ * another version's archives — is removed, so it does not grow.
+ */
+export function keepArtifacts({ pods, cache, version }) {
+  const kept = archives(version);
+  for (const name of kept) {
+    const from = path.join(pods, name);
+    const to = path.join(cache, name);
+    if (fs.existsSync(from) && !fs.existsSync(to) && wholeArchive(from)) place(from, to);
+  }
+  for (const name of fs.existsSync(cache) ? fs.readdirSync(cache) : []) {
+    const folder = path.join(cache, name);
+    if (!Object.hasOwn(DOWNLOADED, name) || !fs.statSync(folder).isDirectory()) { fs.rmSync(folder, { recursive: true, force: true }); continue; }
+    for (const file of fs.readdirSync(folder)) {
+      if (!kept.includes(path.join(name, file))) fs.rmSync(path.join(folder, file), { recursive: true, force: true });
+    }
+  }
+}
+
+/**
+ * Puts the archives kept in `cache` where the podspecs look for them in
+ * `pods`, so pod install does not download them; the names of those put.
+ */
+export function restoreArtifacts({ pods, cache, version }) {
+  const put = [];
+  for (const name of archives(version)) {
+    const from = path.join(cache, name);
+    const to = path.join(pods, name);
+    if (!fs.existsSync(from) || fs.existsSync(to)) continue;
+    place(from, to);
+    put.push(name);
+  }
+  return put;
+}
+
+/**
  * The project for `hash`, generated unless it is there already (or `force`).
  * The stamp goes only when prebuild and pod install both went through, so a
  * half-made project is never taken for a whole one.
+ *
+ * React Native's archives outlive the project (`keepArtifacts`): those of the
+ * project before are kept before it is removed, put back between prebuild and
+ * pod install, and what pod install downloaded is kept when it ends — also
+ * when it fails, so a run out of its time does not start from nothing again.
+ * `native`, `cache` and `exec` are the tests'.
  */
-export function prepareProject({ hash, log, step, force = false, root = ROOT }) {
-  if (!force && read(STAMP) === hash && fs.existsSync(WORKSPACE)) {
+export function prepareProject({ hash, log, step, force = false, root = ROOT, native = NATIVE, cache = ARTIFACTS, exec = run }) {
+  const ios = path.join(native, 'ios');
+  const workspace = path.join(ios, 'Rehearsly.xcworkspace');
+  const stamp = path.join(native, 'inputs.sha256');
+  if (!force && read(stamp) === hash && fs.existsSync(workspace)) {
     step('the iOS project is the one app.json, the locales and the packages make now: kept');
     return false;
   }
   step('generating the iOS project from app.json (expo prebuild, pod install, some 7 minutes) — its inputs changed');
-  fs.rmSync(STAMP, { force: true });
+  fs.rmSync(stamp, { force: true });
+  const artifacts = { pods: path.join(ios, 'Pods'), cache, version: reactNativeVersion(root) };
+  // The cache saves time and decides nothing: a disk that refuses it must not stop the project.
+  const keep = () => { try { keepArtifacts(artifacts); } catch (error) { step(`  React Native's archives were not kept: ${error.message}`); } };
+  keep();
   // The Pods go with it: --clean makes ios/ anew, and a key app.json no
   // longer has must not survive in an Info.plist left from before.
-  fs.rmSync(NATIVE, { recursive: true, force: true });
-  fs.mkdirSync(NATIVE, { recursive: true });
-  for (const name of COPIED) fs.copyFileSync(path.join(root, name), path.join(NATIVE, name));
-  for (const name of LINKED) fs.symlinkSync(path.join(root, name), path.join(NATIVE, name));
+  fs.rmSync(native, { recursive: true, force: true });
+  fs.mkdirSync(native, { recursive: true });
+  for (const name of COPIED) fs.copyFileSync(path.join(root, name), path.join(native, name));
+  for (const name of LINKED) fs.symlinkSync(path.join(root, name), path.join(native, name));
   fs.writeFileSync(log, '');
 
   const env = { ...process.env, CI: '1', EXPO_NO_TELEMETRY: '1', EXPO_NO_GIT_STATUS: '1', EXPO_NO_DOTENV: '1', LANG: 'en_US.UTF-8' };
   const started = Date.now();
-  run(process.execPath, [path.join(root, 'node_modules', 'expo', 'bin', 'cli'), ...PREBUILD], { cwd: NATIVE, env, log, timeout: 10 * 60 * 1000 });
+  exec(process.execPath, [path.join(root, 'node_modules', 'expo', 'bin', 'cli'), ...PREBUILD], { cwd: native, env, log, timeout: 10 * 60 * 1000 });
   const prebuilt = Date.now();
-  fs.writeFileSync(path.join(IOS, '.xcode.env.local'), xcodeEnvLocal(root));
-  // 145 s to 1782 s, measured: React Native's tarballs come from Maven again
-  // for every new project, at whatever the network gives.
-  run('pod', ['install'], { cwd: IOS, env, log, timeout: 60 * 60 * 1000 });
-  fs.writeFileSync(STAMP, `${hash}\n`);
+  fs.writeFileSync(path.join(ios, '.xcode.env.local'), xcodeEnvLocal(root));
+  let put = [];
+  try { put = restoreArtifacts(artifacts); } catch (error) { step(`  React Native's archives were not put back: ${error.message}`); }
+  step(`  React Native's archives: ${put.length} of ${Object.keys(DOWNLOADED).length * 2} are here from the project before, the rest pod install downloads`);
+  // 145 s to 1782 s, measured, and out of 3600 s on 02.12.2026, when the
+  // archives came from Maven again for every new project, at whatever the
+  // network gave.
+  try {
+    exec('pod', ['install'], { cwd: ios, env, log, timeout: 60 * 60 * 1000 });
+  } finally {
+    keep();
+  }
+  fs.writeFileSync(stamp, `${hash}\n`);
   step(`  prebuild ${Math.round((prebuilt - started) / 1000)} s, pod install ${Math.round((Date.now() - prebuilt) / 1000)} s`);
   return true;
 }
