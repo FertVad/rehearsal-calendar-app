@@ -85,6 +85,11 @@ const CHECK_TO = '# rehearsly: meta-sdk, arm64 only: checked';
 const ARM64 = [0x0100000c, 0];
 const ARM64E = [0x0100000c, 2];
 const X86_64 = [0x01000007, 3];
+// The check asks Xcode's `lipo` for the architectures, and only a Mac has it:
+// where `pod install` runs. By platform, never by whether the tool is there —
+// on a Mac a missing lipo fails these (T-282, T-439). Linux still runs the rest:
+// the Podfile's text, and the check's refusal that comes before any lipo.
+const MAC_ONLY = process.platform === 'darwin' ? false : 'needs macOS: lipo';
 /** A Mach-O of these architectures, as far as `lipo -archs` reads one: the headers. */
 function machO(archs) {
   const thin = ([cpu, sub]) => {
@@ -144,12 +149,12 @@ test('the Podfile checks Meta\'s device frameworks for arm64e in post_install, a
   assert.equal(count(podfile, /lipo/g), count(podfile, /'lipo', '-archs'/g) + count(podfile, /rehearsly: lipo could not read/g));
 });
 
-test('pod install goes on when the three device frameworks are arm64 only', () => {
+test('pod install goes on when the three device frameworks are arm64 only', { skip: MAC_ONLY }, () => {
   const result = runCheck(podsWith(() => [ARM64]));
   assert.equal(result.status, 0, result.stderr);
 });
 
-test('pod install stops when a device framework has an arm64e slice, whichever of the three', () => {
+test('pod install stops when a device framework has an arm64e slice, whichever of the three', { skip: MAC_ONLY }, () => {
   for (const fat of KITS) {
     const result = runCheck(podsWith((kit) => (kit === fat ? [ARM64, ARM64E] : [ARM64])));
     assert.notEqual(result.status, 0, `${fat} with arm64e must stop pod install`);
