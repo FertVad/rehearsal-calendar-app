@@ -1,0 +1,59 @@
+node audit/evidence/T-440/fetch-apple.mjs — 02.12.2026, Apple's documentation service
+(https://developer.apple.com/tutorials/data/documentation/<page>.json; <…> is a link's target)
+
+## https://developer.apple.com/documentation/storekit/skpaymentqueue/storefront
+title: storefront; iOS 13.0–18.0 (deprecated), iPadOS 13.0–18.0 (deprecated), Mac Catalyst 13.1–18.0 (deprecated), macOS 10.15–15.0 (deprecated), tvOS 13.0–18.0 (deprecated), visionOS 1.0–2.0 (deprecated), watchOS 6.2–11.0 (deprecated)
+declaration: var storefront: SKStorefront? { get }
+abstract: The App Store storefront of the device.
+> <storefront> is a synchronous API that may take significant time to return. Don’t use <storefront> in a time-sensitive thread, such as during app launch. To get asynchronous behavior, dispatch it to a separate queue, or use the asynchronous <current> property of <Storefront> instead.
+
+## https://developer.apple.com/documentation/storekit/skstorefront
+title: SKStorefront; iOS 13.0–18.0 (deprecated), iPadOS 13.0–18.0 (deprecated), Mac Catalyst 13.1–18.0 (deprecated), macOS 10.15–15.0 (deprecated), tvOS 13.0–18.0 (deprecated), visionOS 1.0–2.0 (deprecated), watchOS 6.2–11.0 (deprecated)
+declaration: class SKStorefront
+abstract: An object containing the location and unique identifier of an Apple App Store storefront.
+> Don’t save the storefront information with your customer information; storefront information can change at any time. Always get the storefront identifier immediately before you display product information or availability to the customer in your app. Storefront information may not be used to develop or enhance a customer profile, or track customers for advertising or marketing purposes.
+
+## https://developer.apple.com/documentation/storekit/storefront
+title: Storefront; iOS 15.0+, iPadOS 15.0+, Mac Catalyst 15.0+, macOS 12.0+, tvOS 15.0+, visionOS 1.0+, watchOS 8.0+
+declaration: struct Storefront
+abstract: The region and unique identifier of the App Store storefront for the device.
+> Don’t save the storefront information with your customer information because storefront information can change at any time. Get the storefront identifier immediately before you display product information or availability in your app. Don’t use storefront information to develop or enhance a customer profile, or to track customers for advertising or marketing purposes.
+> When you change the App Store Country or Region in App Store Connect for a Sandbox Apple Account, it changes the storefront in your app. Change the region to test Apple In-App Purchases for different regions in your app. For more information about changing the App Store Country or Region in App Store Connect, see <>.
+
+## https://developer.apple.com/documentation/storekit/storefront/current
+title: current; iOS 15.0+, iPadOS 15.0+, Mac Catalyst 15.0+, macOS 12.0+, tvOS 15.0+, visionOS 1.0+, watchOS 8.0+
+declaration: static var current: Storefront? { get async }
+abstract: The current App Store storefront for product purchases.
+> Use <current> to determine a customer’s current storefront region and offer in-app products suitable for that region. You maintain your own list of product identifiers and the storefronts in which you make them available.
+
+## https://developer.apple.com/documentation/storekit/storefront/countrycode
+title: countryCode; iOS 15.0+, iPadOS 15.0+, Mac Catalyst 15.0+, macOS 12.0+, tvOS 15.0+, visionOS 1.0+, watchOS 8.0+
+declaration: let countryCode: String
+abstract: The three-letter code that represents the country or region associated with the App Store storefront.
+> This property uses the ISO 3166-1 Alpha-3 country code representation.
+
+## https://developer.apple.com/documentation/os/oslogtype/info
+title: info; iOS 10.0+, iPadOS 10.0+, Mac Catalyst 10.0+, macOS 10.12+, tvOS 10.0+, visionOS undefined+, watchOS 3.0+
+declaration: static let info: OSLogType
+abstract: The informative log level.
+> Logging a message of this type is equivalent to calling the <os_log_info> function. Use this level to capture information that may be helpful, but not essential, for troubleshooting errors.
+> The system stores info-level messages in memory buffers and, without a configuration change, purges the oldest messages as those buffers fill up. However, the system writes the messages to the data store when faults and, optionally, errors occur. Info-level messages remain in the data store until the store’s size exceeds its storage quota, at which point, the system purges the oldest messages in the data store to free up space.
+
+## https://developer.apple.com/documentation/os/oslogtype/default
+title: default; iOS 10.0+, iPadOS 10.0+, Mac Catalyst 10.0+, macOS 10.12+, tvOS 10.0+, visionOS undefined+, watchOS 3.0+
+declaration: static let `default`: OSLogType
+abstract: The default log level.
+> Logging a message of this type is equivalent to calling the <os_log> function. Use this level to capture information about things that might result in a failure.
+> The system stores default-level messages in memory buffers and, without a configuration change, compresses the messages and writes them to the data store as those buffers fill up. They remain in the data store until the store’s size exceeds its storage quota, at which point, the system purges the oldest messages in the store to free up space.
+
+## https://developer.apple.com/documentation/foundation/nslog(_:_:)
+title: NSLog(_:_:); iOS 8.0+, iPadOS 8.0+, Mac Catalyst 8.0+, macOS 10.10+, tvOS 9.0+, visionOS 1.0+, watchOS 2.0+
+declaration: func NSLog(_ format: String, _ args: any CVarArg...)
+abstract: Logs an error message to the Apple System Log facility.
+
+## https://developer.apple.com/documentation/foundation/nslogv(_:_:)
+title: NSLogv(_:_:); iOS 2.0+, iPadOS 2.0+, Mac Catalyst 13.0+, macOS 10.0+, tvOS 9.0+, visionOS 1.0+, watchOS 2.0+
+declaration: func NSLogv(_ format: String, _ args: CVaListPointer)
+abstract: Logs an error message to the Apple System Log facility.
+> Logs an error message to the Apple System Log facility (see man 3 asl). If the STDERR_FILENO file descriptor has been redirected away from the default or is going to a tty, it will also be written there. If you want to direct output elsewhere, you need to use a custom logging facility.
+(the page's other paragraphs — the format, serialisation — are left out here)
