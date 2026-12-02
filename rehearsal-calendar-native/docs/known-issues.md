@@ -471,22 +471,33 @@ starts nothing, whatever its language.
 1. Delete the app from the phone if it is there (the SDK sends the install once
    per install), install the build from TestFlight, open it and leave it open
    for a minute.
-2. With the phone connected to a Mac, Console.app, filter `Rehearsly`, shows the
-   app's line at launch: `[WARN] [Meta] the SDK is started`, or
-   `[WARN] [Meta] the SDK is not started: <why>` — `storefront closed`,
-   `storefront unknown` (iOS did not say; the next launch asks again),
-   `no client token`.
-3. Meta's quick check, the App Ads Helper:
+2. The outcome of the launch is the native module's own line in the device
+   log (T-440; NSLog): `[Meta] the SDK is started`, or `[Meta] the SDK is not
+   started: <why>` — `storefront closed`, `storefront unknown` (iOS did not
+   say within ten seconds; the next launch asks again), `no client token`,
+   `failed`. Before it, `[Attribution] the install conversion value was
+   taken`, `is kept: …` or `was not taken: …`. Where to read them: the
+   console of `xcrun devicectl device process launch --console --device <id>
+   com.rehearsal.app`, the log taken with `log collect --device`, or
+   Console.app with the filter `Rehearsly`. No `[Meta]` line at all means the
+   module is not in the build. JS's `[WARN] [Meta] …` is not there: see "A
+   Release build's warning does not show on a phone" below.
+3. A started SDK leaves keys in the app's preferences: after the launch
+   `Library/Preferences/com.rehearsal.app.plist` (`devicectl device copy
+   from`) has keys beginning `com.facebook.sdk:` — the refusals of
+   FeatureManager are written before the start. With only
+   `RehearslyAttributionInstallRegistered` there, `start` was not called.
+4. Meta's quick check, the App Ads Helper:
    <https://developers.facebook.com/tools/app-ads-helper/> — "In Select an App,
    choose your app and choose Submit", then "Scroll to the bottom and choose
    Test Event", and open the app on the phone: the launch (and after a fresh
    install, the install) appears there.
-4. Events Manager, <https://www.facebook.com/events_manager2/> → the app's
+5. Events Manager, <https://www.facebook.com/events_manager2/> → the app's
    dataset: "App Install" and "App Launch" (Meta's names; in the SDK
    `MOBILE_APP_INSTALL` and `fb_mobile_activate_app`). "If this is the first
    time you launched your app with this code, you may have to wait at least 20
    minutes before your events appear."
-5. Ads Manager: the app can now be picked in an app promotion campaign for
+6. Ads Manager: the app can now be picked in an app promotion campaign for
    iOS 14+ — what the SDK was added for. Meta may take time after the first
    events to say so.
 
@@ -547,6 +558,46 @@ SDK's own events come up to four seconds after its start (18.1.1 removed that
 wait); nothing of the app waits for them. And 18.0.3 asks Graph API `v17.0`,
 which expired on 12.09.2025 — Meta answers such calls by "the next oldest,
 usable version", so the version that answers moves by itself.
+
+**The SDK started on no phone until T-440.** The monitor's check of the
+1.0.3 (11) archive on a phone, 02.12.2026, before the upload: no connection
+but the app's own in 18 seconds, and no `com.facebook.sdk:` key in the app's
+preferences — `start` was never called. The build, the device and the keys
+were right; the storefront was not there. `facts` read StoreKit 1's
+`SKPaymentQueue.defaultQueue.storefront` once, as the app launched, and iOS
+answered nil and only then fetched it ("currentStorefront needs update",
+and the storefront 7 ms later) — on every cold launch, so every launch
+decided `storefront unknown`. Apple says so of that property: "Don't use
+storefront in a time-sensitive thread, such as during app launch … use the
+asynchronous current property of Storefront instead." Now
+`RehearslyStorefront.swift` awaits StoreKit 2's `Storefront.current`, asks
+again every quarter of a second while it is nil, and gives up after ten
+seconds, off the main thread; `facts` answers when it does. Apple also says
+what a storefront may not be used for — "to develop or enhance a customer
+profile, or to track customers for advertising or marketing purposes": here
+it decides whether the SDK is started and is neither kept, logged nor sent.
+Pages and what was run: `audit/evidence/T-440/SOURCES.md`. What Apple does
+not say is whether `current` waits for iOS's first fetch; hence the asking
+again. **Not shown in that session: the fix on a phone** — the monitor checks
+it by steps 2 and 3 above.
+
+**A Release build's warning does not show on a phone (T-440).** CLAUDE.md and
+this file said (T-424, T-435) that `logger.warn` is kept in Release, so the
+outcome, or a module that stopped registering, shows in the device log. The
+same check found otherwise: no line of React's in the log taken with `log
+collect`, none in the console of `devicectl device process launch
+--console`. What is read in the code: React Native hands a JS warning to
+`os_log` at the info level, in the category `com.facebook.react.log:javascript`
+(`RCTLog.mm` 74–83 and 113), and writes nothing to stderr; Apple keeps
+info-level messages "in memory buffers and, without a configuration change,
+purges the oldest messages as those buffers fill up". A live stream at the
+info level shows them — that is how `e2e/out/release-device.log` has
+`[WARN] [Meta] …` on a simulator — a phone's collected log and launch console
+do not. So the two native modules write their outcome themselves, with NSLog
+(default level, which iOS writes to its store; and stderr when it is
+redirected, as the launch console does), and e2e's check of the Release log
+counts the module's line only. What a phone shows of a missing module is the
+absence of its line. `logger.warn` elsewhere in the app is for Metro.
 
 **Not checked here:** `pod install` with React Native's pods and a build of
 the whole app — they do not fit a ten-minute command on this Mac

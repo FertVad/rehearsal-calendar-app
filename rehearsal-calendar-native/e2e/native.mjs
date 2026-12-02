@@ -280,10 +280,15 @@ export function checkReleaseBundle({ js, bytecode, apiUrl }) {
  * must not have said it started it; and no host of Meta's may be named in
  * anything the app's process logged. ("com.facebook.react.log" is React
  * Native's log category, not a host.)
+ *
+ * The line that counts is the native module's own, NSLog (T-440): JS's
+ * `[WARN] [Meta] …` is in this stream too, but a phone's collected log and
+ * launch console do not have it, so it proves nothing of what a phone shows.
  */
 export function metaInDeviceLog(text) {
   const problems = [];
-  if (!text.includes('[Meta] the SDK is not started: simulator')) problems.push('the app did not say "[Meta] the SDK is not started: simulator"');
+  const native = text.split('\n').some((line) => line.includes('[Meta] the SDK is not started: simulator') && !line.includes('[WARN]'));
+  if (!native) problems.push('the native module did not say "[Meta] the SDK is not started: simulator"');
   if (text.includes('[Meta] the SDK is started')) problems.push('the app said it started Meta\'s SDK');
   const hosts = [...new Set(text.match(/[\w.-]*\b(?:facebook\.com|facebook\.net|fbcdn\.net|fbsbx\.com|fb\.com)\b/g) ?? [])];
   if (hosts.length) problems.push(`the log names Meta's hosts: ${hosts.slice(0, 5).join(', ')}`);

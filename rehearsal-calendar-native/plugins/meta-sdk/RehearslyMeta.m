@@ -20,21 +20,49 @@
 // deferred until after the applicationDidBecomeActive notification is
 // received, then we need to manually perform this work"), so the install of
 // the first launch is counted. The app's JS decides whether to call `start`
-// (src/shared/services/metaSdk.ts, from the facts `facts` gives it): a Release
+// (src/shared/services/metaSdk.ts, from what `facts` gives it): a Release
 // build on a real device, with the app's Meta keys, in an App Store storefront
 // where it is allowed. `start` refuses the first three again by itself — a
 // Debug build, a simulator and an app without its keys start nothing whatever
 // JS asks, so no e2e run ever reaches Meta.
 //
 // Nothing about the person is given to the SDK: no user id, no user data, no
-// event of the app's own. The module has these two methods only.
+// event of the app's own. Of the module's three methods only `start` touches
+// the SDK.
+//
+// The storefront (T-440). `facts` gives the App Store storefront's country
+// when iOS knows it, and waits for iOS up to kStorefrontWait seconds, off the
+// main thread: RehearslyStorefront.swift, StoreKit 2's `Storefront.current`.
+// Before, it read StoreKit 1's SKPaymentQueue.defaultQueue.storefront once,
+// at once — nil on the phone on every cold launch, 7 ms before iOS had it —
+// and the SDK never started. Apple, on SKStorefront: "Storefront information
+// may not be used to develop or enhance a customer profile, or track customers
+// for advertising or marketing purposes." It is used here for one decision —
+// not to start the SDK where the app may not — and goes nowhere else: not
+// kept, not logged (the log says "storefront closed" or "storefront unknown",
+// never which), not sent to the server, not given to the SDK.
+//
+// The device log (T-440). The outcome of every launch is written here, with
+// NSLog: `[Meta] the SDK is started`, or `[Meta] the SDK is not started:
+// <why>`. JS logs the same with logger.warn, but on a phone a Release build's
+// warning was in neither the collected device log nor the launch console
+// (React Native writes it with os_log at the info level, RCTLog.mm 74–83 and
+// 113, and never to stderr). NSLog goes to both.
 
 @import FBSDKCoreKit;
 
 #import <Foundation/Foundation.h>
-#import <StoreKit/StoreKit.h>
 #import <UIKit/UIKit.h>
 #import <React/RCTBridgeModule.h>
+
+// RehearslyStorefront.swift, as Swift's compiler gives it to Objective-C. It is
+// written out here and not imported: the header Xcode makes for the target
+// (Rehearsly-Swift.h) imports Expo and ExpoModulesCore for AppDelegate, and
+// this file has no need of them. The plugin's test compiles the Swift file
+// and holds this declaration to the compiler's own, line for line.
+@interface RehearslyStorefront : NSObject
++ (void)countryWithin:(NSTimeInterval)seconds completion:(void (^ _Nonnull)(NSString * _Nullable))completion;
+@end
 
 // What the build is, fixed when it is compiled. The code below is compiled in
 // every build, so a simulator build checks the SDK's names too; it runs only
@@ -65,17 +93,12 @@ static BOOL RehearslyMetaConfigured(void)
   return RehearslyMetaHas(@"FacebookAppID") && RehearslyMetaHas(@"FacebookClientToken");
 }
 
-// The App Store storefront's country, ISO 3166-1 alpha-3 ("ISR"), or nil when
-// iOS does not know it. The storefront is the account's, not the phone's
-// language or region. SKStorefront is StoreKit 1, deprecated in iOS 18 and
-// still answered; StoreKit 2's Storefront is Swift only.
-static NSString *RehearslyMetaStorefront(void)
-{
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wdeprecated-declarations"
-  return SKPaymentQueue.defaultQueue.storefront.countryCode;
-#pragma clang diagnostic pop
-}
+// How long `facts` waits for iOS to say the storefront, in seconds. After it
+// the storefront is unknown for this launch, and the next launch asks again.
+static const NSTimeInterval kStorefrontWait = 10;
+
+// The device log's line for a launch without the SDK; the reason follows.
+static NSString *const kNotStarted = @"[Meta] the SDK is not started: %@";
 
 @interface RehearslyMeta : NSObject <RCTBridgeModule>
 @end
@@ -89,18 +112,38 @@ RCT_EXPORT_MODULE()
   return NO;
 }
 
-// What the decision is made of. Starts nothing. On the module's own queue, not
-// the main one: Apple says of the storefront, "a synchronous API that may take
-// significant time to return. Don't use storefront in a time-sensitive thread,
-// such as during app launch."
+// What the decision is made of. Starts nothing. The storefront is the App
+// Store account's country, ISO 3166-1 alpha-3 ("ISR") — not the phone's
+// language or region — or null when iOS has not said it in kStorefrontWait
+// seconds. The answer comes when iOS gives it, on a thread of Swift's, never
+// the main one. Where the SDK cannot start whatever the storefront — a Debug
+// build, a simulator, an app without its keys — iOS is not asked at all.
 RCT_EXPORT_METHOD(facts : (RCTPromiseResolveBlock)resolve reject : (RCTPromiseRejectBlock)reject)
 {
-  resolve(@{
-    @"release" : @(kReleaseBuild),
-    @"device" : @(kRealDevice),
-    @"configured" : @(RehearslyMetaConfigured()),
-    @"storefront" : RehearslyMetaStorefront() ?: NSNull.null,
-  });
+  BOOL configured = RehearslyMetaConfigured();
+  void (^answer)(NSString *) = ^(NSString *storefront) {
+    resolve(@{
+      @"release" : @(kReleaseBuild),
+      @"device" : @(kRealDevice),
+      @"configured" : @(configured),
+      @"storefront" : storefront ?: NSNull.null,
+    });
+  };
+  if (!kReleaseBuild || !kRealDevice || !configured) {
+    answer(nil);
+    return;
+  }
+  [RehearslyStorefront countryWithin:kStorefrontWait completion:answer];
+}
+
+// The app decided not to start the SDK in this launch, and says why — for the
+// device log, which a Release build's JS does not reach. Only a reason of the
+// decision's own (MetaSdkRefusal in metaSdk.ts) is written; anything else is
+// "failed", so nothing JS holds can get into the log through here.
+RCT_EXPORT_METHOD(refused : (NSString *)why)
+{
+  NSSet<NSString *> *known = [NSSet setWithObjects:@"debug build", @"simulator", @"no client token", @"storefront unknown", @"storefront closed", nil];
+  NSLog(kNotStarted, [why isKindOfClass:NSString.class] && [known containsObject:why] ? why : @"failed");
 }
 
 // Starts the SDK, once per launch. Rejects, having touched nothing of the SDK,
@@ -108,6 +151,7 @@ RCT_EXPORT_METHOD(facts : (RCTPromiseResolveBlock)resolve reject : (RCTPromiseRe
 RCT_EXPORT_METHOD(start : (RCTPromiseResolveBlock)resolve reject : (RCTPromiseRejectBlock)reject)
 {
   if (!kReleaseBuild || !kRealDevice || !RehearslyMetaConfigured()) {
+    NSLog(kNotStarted, !kReleaseBuild ? @"debug build" : !kRealDevice ? @"simulator" : @"no client token");
     reject(@"meta", @"Meta's SDK starts only in a Release build on a real device with the app's Meta keys", nil);
     return;
   }
@@ -138,6 +182,7 @@ RCT_EXPORT_METHOD(start : (RCTPromiseResolveBlock)resolve reject : (RCTPromiseRe
         [FBSDKFeatureManager.shared disableFeature:refused[index]];
       }
       [FBSDKApplicationDelegate.sharedInstance application:UIApplication.sharedApplication didFinishLaunchingWithOptions:nil];
+      NSLog(@"[Meta] the SDK is started");
     });
     resolve(nil);
   });
