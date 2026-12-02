@@ -1,0 +1,62 @@
+T-435, review round 1, red before: node --test plugins/meta-sdk/__tests__/meta-sdk.test.mjs
+(from rehearsal-calendar-native, 01.12.2026) — the test rewritten for 18.0.3,
+over the plugin of a9a4b308 (19.0.1 by podspecs of its own, the arm64e slice
+taken out with lipo, FBSDKFeatureMetadataCollection in the module).
+
+✖ the Podfile has FBSDKCoreKit alone, at 18.0.3 exactly, from CocoaPods' trunk (6.939834ms)
+✖ the Podfile checks Meta's device frameworks for arm64e in post_install, and edits none (0.724667ms)
+✔ pod install goes on when the three device frameworks are arm64 only (364.477083ms)
+✖ pod install stops when a device framework has an arm64e slice, whichever of the three (252.646ms)
+✖ pod install stops when the check has nothing to read: a framework is not where it looks (257.603833ms)
+✔ Info.plist names the app to Meta and asks for the install and the launch only (10.021ms)
+✔ nothing the events do not need: no fb… scheme, no query schemes, no ad network list, no tracking prompt (3.2745ms)
+✔ the generated app target compiles the module once (1.8735ms)
+✖ the SDK is started in one place, and only past the refusals (7.249166ms)
+✔ nothing about the person goes to the SDK: no user id, no user data, no events of the app's own (121.019875ms)
+✔ the app's own privacy manifest says nothing of the SDK's: FBSDKCoreKit brings its own (0.387458ms)
+ℹ tests 11
+ℹ pass 6
+ℹ fail 5
+
+✖ the Podfile has FBSDKCoreKit alone, at 18.0.3 exactly, from CocoaPods' trunk
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+    [
+      [
+  +     'FBSDKCoreKit_Basics',
+  +     ", :podspec => 'meta-sdk/FBSDKCoreKit_Basics.podspec.json'"
+  +   ],
+  +   [
+  +     'FBAEMKit',
+  +     ", :podspec => 'meta-sdk/FBAEMKit.podspec.json'"
+  +   ],
+  +   [
+        'FBSDKCoreKit',
+  +     ", :podspec => 'meta-sdk/FBSDKCoreKit.podspec.json'"
+  -     ", '18.0.3'"
+      ]
+    ]
+
+✖ the Podfile checks Meta's device frameworks for arm64e in post_install, and edits none
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  0 !== 1
+  (the count of "# rehearsly: meta-sdk, arm64 only (T-435)" in the Podfile)
+
+✖ pod install stops when a device framework has an arm64e slice, whichever of the three
+  AssertionError [ERR_ASSERTION]: FBAEMKit with arm64e must stop pod install
+    actual: 0
+
+✖ pod install stops when the check has nothing to read: a framework is not where it looks
+  AssertionError [ERR_ASSERTION]: Expected "actual" to be strictly unequal to: 0
+
+✖ the SDK is started in one place, and only past the refusals
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  (the features refused before the start: the old module has
+  FBSDKFeatureMetadataCollection among them, which 18.0.3 does not have)
+
+The three tests of the check run the Podfile's own Ruby lines over a Pods/
+folder made for the test, with Mach-O headers of the architectures asked and
+the real `lipo`. On the old plugin there are no such lines, so nothing stops
+anything; "goes on when … arm64 only" passes there for the same reason and
+shows nothing by itself. After the change all eleven pass (green-after.txt),
+and CocoaPods itself stops on the real 18.1.1 (pod-install.txt, 3).

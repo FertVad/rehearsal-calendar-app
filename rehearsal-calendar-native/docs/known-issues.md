@@ -286,8 +286,10 @@ cause rather than listed here.
 
 ### The install postback cannot be seen in the simulator or in e2e (T-424)
 
-`RehearslyAttribution.m` (CLAUDE.md, «Реклама установок: SKAdNetwork») calls
-SKAdNetwork on every launch. Nothing appears on screen, and iOS reports
+`RehearslyAttribution.m` (CLAUDE.md, «Реклама установок: Meta SDK и
+SKAdNetwork») calls SKAdNetwork once per install — on each launch until iOS has
+taken the value, and never after Meta's SDK registered the install itself
+(T-435; before it, on every launch). Nothing appears on screen, and iOS reports
 success even when no ad led to the install. The tests check what the
 generated project compiles, and `e2e/release/01-launch.yaml` checks that the
 app still starts. Whether Apple actually sends a postback to Meta can only be
@@ -367,22 +369,28 @@ which one exists depends on the iOS version:
 
 **Second and third postbacks.** Apple: "The advertised app needs to call …
 to update the conversion values during each conversion window", and the
-windows are days 0–2, 3–7 and 8–35 (multiple conversion windows page). The app
-makes the call only on a cold start: `App.tsx` calls `registerInstall()` at its
-top level, and `RehearslyAttribution.m` wraps the call in `dispatch_once`, so
-each process makes it once. Coming back from the background does not call
-again. Therefore:
+windows are days 0–2, 3–7 and 8–35 (multiple conversion windows page). Until
+T-435 the app made its call on every cold start, so a cold start in days 3–7
+or 8–35 was such a call. Since T-435 the app's own call is made once per
+install — a `low` of ours in a later window could lower a value Meta's SDK had
+set — so in the later windows only Meta's SDK calls, where it is started and
+Meta's server lets it set values (`FBSDKSKAdNetworkReporterV2.m`,
+`_checkAndUpdateCoarseConversionValue`, on each start). Therefore:
 
-- the second postback goes only if the app was cold-started in days 3–7, and
-  the third only if it was cold-started in days 8–35;
-- both carry only the coarse value, `low`: "For ads in Tier 1, Tier 2, and
+- the second and third postbacks now go only from a phone where Meta's SDK
+  runs and sets values in those windows; elsewhere — the closed storefronts
+  (EU, EEA, United Kingdom, Switzerland, Russia) and wherever Meta's server has
+  not switched the SDK's SKAdNetwork part on — only the first postback goes;
+- from the app's own call they carried only the coarse value, `low`: "For ads in Tier 1, Tier 2, and
   Tier 3, the second and third postbacks contain … `source-identifier` …
   with two digits, `coarse-conversion-value`";
 - at Tier 0 neither is sent: "For ads in Tier 0, the system doesn't send a
   second or third postback";
 - ads signed with SKAdNetwork 3 or earlier get one postback only.
 
-This is how the code works now, and it stays as it is (T-429).
+The first postback, the install, does not depend on any of this: the app's own
+call registers it everywhere. T-429 had left the every-launch call as it was;
+T-435 changed it for Meta's SDK, by the owner's decision of 30.11.2026.
 
 **What is checked.** The iOS SDK's own header says (`StoreKit/SKAdNetwork.h`,
 Xcode's iPhoneOS SDK, read 28.11.2026), quoted:
@@ -400,8 +408,11 @@ Xcode's iPhoneOS SDK, read 28.11.2026), quoted:
 Apple's pages confirm the three claims the code rests on (T-429; texts in
 `audit/evidence/T-429/`):
 
-1. *Repeating the same value on every launch is harmless*, so there is no
-   first-launch flag.
+1. *Repeating the same value on every launch is harmless* — true of the app's
+   call alone, and why T-424 had no first-launch flag. With Meta's SDK setting
+   values of its own the repeat is no longer harmless, and T-435 added the
+   mark (CLAUDE.md, «Once per install, and never after the SDK»). What the
+   pages say stands:
    - The method's page asks for exactly this: "Call this method when the user
      first launches an app to register the app installation, and again to
      update conversion values as the user engages with the app"
@@ -433,6 +444,117 @@ reached StoreKit (`audit/evidence/T-424/metro-debug-launch.txt`). The
 simulator refuses the value. Code 10 is `SKANErrorUnknown`, in the public
 header: `SKANErrorUnknown = 10` in `StoreKit.framework/Headers/SKANError.h`
 of the iPhoneOS SDK (Xcode 26.6).
+
+### Meta's SDK cannot be seen at work in the simulator or in e2e (T-435)
+
+`RehearslyMeta.m` (CLAUDE.md, «Реклама установок: Meta SDK и SKAdNetwork»)
+starts Meta's SDK only in a Release build on a real device, with the client
+token in Info.plist, in an App Store storefront that is not closed. On a
+simulator the call that starts it is not in the binary, so no test and no e2e
+run reaches Meta — by design: each run would be an install in Events Manager.
+What the tests hold is what the generated project is made of and the decision
+itself. Whether the install reaches Meta is checked on a phone. Meta's pages,
+read on 01.12.2026; quotes in `audit/evidence/T-435/SOURCES.md`.
+
+**Before the build.** `app.json` → `plugins` → `./plugins/meta-sdk/withMetaSdk`
+→ `clientToken` must have the app's client token (Meta App Dashboard → the app
+→ App settings → Advanced → Security → Client token). Empty, the app says
+`[Meta] the SDK is not started: no client token` and starts nothing. In
+Events Manager the dataset's automatic event logging must be on: "If you've
+turned off automatic event logging in Events Manager, the feature will be
+disabled even if you enable it in code."
+
+**On a phone, from TestFlight.** The Apple Account's App Store country must not
+be one of the closed ones — a phone with a German or Russian App Store account
+starts nothing, whatever its language.
+
+1. Delete the app from the phone if it is there (the SDK sends the install once
+   per install), install the build from TestFlight, open it and leave it open
+   for a minute.
+2. With the phone connected to a Mac, Console.app, filter `Rehearsly`, shows the
+   app's line at launch: `[WARN] [Meta] the SDK is started`, or
+   `[WARN] [Meta] the SDK is not started: <why>` — `storefront closed`,
+   `storefront unknown` (iOS did not say; the next launch asks again),
+   `no client token`.
+3. Meta's quick check, the App Ads Helper:
+   <https://developers.facebook.com/tools/app-ads-helper/> — "In Select an App,
+   choose your app and choose Submit", then "Scroll to the bottom and choose
+   Test Event", and open the app on the phone: the launch (and after a fresh
+   install, the install) appears there.
+4. Events Manager, <https://www.facebook.com/events_manager2/> → the app's
+   dataset: "App Install" and "App Launch" (Meta's names; in the SDK
+   `MOBILE_APP_INSTALL` and `fb_mobile_activate_app`). "If this is the first
+   time you launched your app with this code, you may have to wait at least 20
+   minutes before your events appear."
+5. Ads Manager: the app can now be picked in an app promotion campaign for
+   iOS 14+ — what the SDK was added for. Meta may take time after the first
+   events to say so.
+
+**Why FBSDKCoreKit is 18.0.3 and not the newest (T-435).** 18.1.0 to 19.0.1
+ship their device frameworks as arm64 + arm64e, and an app that embeds them
+does not start on iOS 17.6–18.7 after an App Store *update*: it dies in dyld,
+"could not register fairplay decryption", before any code of the app. "Only
+when the app is installed via an App Store *update* … Fresh installs,
+delete-and-reinstall, and TestFlight installs (including TestFlight updates)
+work fine with the exact same binary"; "no crash reporter … captures it"
+(facebook-ios-sdk #3997). So neither TestFlight nor e2e would show it, and
+nobody would tell us. 18.0.3 (10.02.2026) is the last version whose device
+frameworks are arm64 only; CocoaPods' trunk has it. Meta's own advice for the
+fat versions — `lipo -remove arm64e` in a build phase — is not taken: it
+changes frameworks Meta signed, and the fix on Meta's `main` (commit 9af3524)
+is in no release, so neither has been seen in the field.
+
+The Podfile's `post_install` (the plugin writes it) reads the device
+frameworks of `FBSDKCoreKit`, `FBSDKCoreKit_Basics` and `FBAEMKit` and stops
+`pod install` if one has an arm64e slice or is not where the check looks. It
+changes no file. Run by CocoaPods itself: 18.0.3 passes, 18.1.1 stops with
+the check's message (`audit/evidence/T-435/pod-install.txt`).
+
+**When to raise the version.** When Meta has released a version whose device
+frameworks are arm64 only again — its CHANGELOG says so under "Unreleased" as
+of 01.12.2026 — and not before. Then: ask trunk whether it has the version
+(`node audit/evidence/T-435/pod-versions.mjs FBSDKCoreKit <version>`; 19.0.1
+never got there), change `VERSION` in `withMetaSdk.js`, run
+`check-pods.mjs` and `check-frameworks.mjs` from the same folder, and read the
+SDK's sources again for everything `audit/evidence/T-435/SOURCES.md` quotes —
+from 19.0.0 on the SDK sends screen titles and "product improvement" samples
+by default (the Info.plist keys against them are already false; the feature
+`FBSDKFeatureMetadataCollection` must be added to `RehearslyMeta.m`'s
+refusals), and 19.0.0 itself writes Meta's anonymous id as the frameworks
+load, before the app decides anything — never that one.
+
+**Before a build is submitted, check the archive itself** — the last word on
+what goes to people:
+
+```bash
+lipo -archs "<archive>.xcarchive/Products/Applications/Rehearsly.app/Frameworks/FBSDKCoreKit.framework/FBSDKCoreKit"
+# arm64 — and the same for FBSDKCoreKit_Basics.framework and FBAEMKit.framework
+```
+
+Anything but `arm64` alone must not be submitted.
+
+**What 18.0.3 lacks against 19.0.1** (the table with the SDK's lines:
+`audit/evidence/T-435/SOURCES.md`, "What 18.0.3 lacks"). On the app's path —
+the automatic events — three fixes of 18.1.0 are missing: a crash when the
+server configuration is archived (runs on every start; no switch avoids it), a
+main-thread hang when the session's time is written as the app leaves the
+foreground (#2349), and a crash from concurrent access in
+`SensitiveParamsManager` (#3626) — that one only if Meta's server switches the
+sensitive-parameters filter on for the app. All three are faults while the app
+runs, not a failure to start, and none is reported by the SDK to us: watch the
+crash reports of 1.0.3 in App Store Connect for frames in `FBSDKCoreKit`. The
+SDK's own events come up to four seconds after its start (18.1.1 removed that
+wait); nothing of the app waits for them. And 18.0.3 asks Graph API `v17.0`,
+which expired on 12.09.2025 — Meta answers such calls by "the next oldest,
+usable version", so the version that answers moves by itself.
+
+**Not checked here:** `pod install` with React Native's pods and a build of
+the whole app — they do not fit a ten-minute command on this Mac
+(`audit/evidence/T-435/e2e-release.txt`); and the app on a phone with the SDK
+started. The module's Release code for a device compiles and links against
+the released 18.0.3 frameworks (`audit/evidence/T-435/frameworks-check.txt`);
+what the SDK then does is read from its sources, not watched on a device.
+
 
 ---
 

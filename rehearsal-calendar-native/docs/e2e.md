@@ -64,7 +64,14 @@ is not in git and in the main checkout is the project releases are built from
   `.env` module; and the Hermes bytecode the app runs carries the local address
   and no `rehearsly.me/api`. The Release flows run first, the app's device log
   streamed to `e2e/out/release-device.log`; a failed start prints its errors
-  (`MissingCalendarPListValueException`, `Cannot find native module …`).
+  (`MissingCalendarPListValueException`, `Cannot find native module …`). The
+  same log is then read for Meta's SDK (T-435, `metaInDeviceLog` in
+  `e2e/native.mjs`): the app must have said `[Meta] the SDK is not started:
+  simulator`, must not have said it started it, and no host of Meta's
+  (`facebook.com`, `facebook.net`, `fbcdn.net`, `fbsbx.com`, `fb.com`) may be
+  named in it; otherwise the run fails with `FAILED: Meta's SDK on the
+  simulator`. An e2e run that reached Meta would be an install in Events
+  Manager every time.
 - **Builds.** Before the database, the server, Metro and the simulator start,
   under the e2e lock (T-231). `-jobs 4` on 8 GB (eight compilers of React
   Native's C++ fit worse), `ONLY_ACTIVE_ARCH=YES` (Release builds x86_64 too
@@ -460,7 +467,11 @@ the registration form's first "Show password", so the second went to the same
 eye and the repeat stayed hidden (T-223), flow 59 at "Sign In", the form left
 filled in and the calendar never asked for (T-225), flow 38 at the profile tab
 after a restart (T-234), flow 73 at a rehearsal's eye after the move, the mark
-never taken back and no request sent (T-247, `audit/evidence/T-247`).
+never taken back and no request sent (T-247, `audit/evidence/T-247`), flow 89
+at a day gone's "Eliminar las marcas de este día", its alert never asked
+(T-433, `audit/evidence/T-433`), and at its tap on a day of the availability
+editor, the day never opened (T-434, in a probe of those steps,
+`audit/evidence/T-434`).
 
 It is below the app, and cannot be made to happen on demand. The rule:
 
@@ -862,7 +873,9 @@ whether it has gone, which waited seven seconds every time.
   is in, every time it is opened. A `scrollUntilVisible` begun then looks at
   "Loading...", and its swipe goes to the list that came meanwhile: the week
   it wanted goes up out of sight, and the scroll goes on down to the spring
-  (T-030; flows 27 and 64, T-223). Wait for the day with its status first
+  (T-030; flows 27 and 64, T-223; flow 89, T-434: the read came a second
+  late 2 h 44 min into a full run, and the scroll ended in May of next year;
+  `audit/evidence/T-434` plays it with the read held two seconds). Wait for the day with its status first
   (`extendedWaitUntil`, as `availability-pick-mark-day.yaml`), then scroll —
   for a day in the two weeks the editor opens on.
 - A tap the flow then waits on the result of, where a lost tap has failed a

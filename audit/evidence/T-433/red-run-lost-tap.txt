@@ -1,0 +1,74 @@
+T-433: what failed flow 89 "Names and counts read right" on ac6c57c (29.11.2026, the full e2e run)
+Logs: rehearsal-calendar-native/e2e/out/failed/full-e2e-ac6c57c-2026-11-29T13-42-32-661Z
+(artifacts/Names and counts read right/logs; the working tree, not git).
+
+[Failed] Names and counts read right (2m 6s) (Assertion is false: "¿Eliminar (las marcas|datos)\?" is visible)
+[e2e] taps taken again (tap-and-see.yaml): 0
+
+1. Maestro (logs/maestro.log 506-537): the day gone is open, its button is seen,
+   whole and rightly worded, and the one tap meant to bring the alert:
+
+15:21:45.727 Assert that ".*Eliminar (las marcas de este día|datos de esta fecha).*" is visible RUNNING
+15:21:46.124 ... COMPLETED
+15:21:47.973 Take screenshot 89-day-gone-es COMPLETED
+15:21:55.153 Run flow when ".*Eliminar las marcas de este día.*" is not visible SKIPPED     (the T-256 words are there)
+15:21:57.622 Run ../scripts/no-ellipsis.js COMPLETED
+15:21:57.622 Tap on ".*Eliminar (las marcas de este día|datos de esta fecha).*" RUNNING
+15:21:58.035 Tapping on element: ... accessibilityText=, Eliminar las marcas de este día, bounds=[20,668][373,715], enabled=true
+15:21:58.265 Try tapping at (196, 691) using hierarchy based logic for wait
+15:21:59.300 Something have changed in the UI judging by view hierarchy. Proceed.
+15:21:59.302 Tap on ".*Eliminar (las marcas de este día|datos de esta fecha).*" COMPLETED
+15:21:59.302 Assert that "¿Eliminar (las marcas|datos)\?" is visible RUNNING
+15:22:10.525 CommandFailed: Assertion is false: "¿Eliminar (las marcas|datos)\?" is visible
+
+   The button was enabled and on screen, at the point tapped (196, 691 is inside
+   [20,668][373,715]). Maestro says "Something have changed" after every tap,
+   lost ones too (docs/e2e.md, "A lost tap"). The screenshots before the tap
+   (takeScreenshot/89-day-gone-es.png, 3:21) and at the failure
+   (screenshots/step-165-assertCondition-….png, 3:22) are the same screen: the
+   editor on 28 de noviembre with "Eliminar las marcas de este día", no alert,
+   nothing pressed.
+
+2. The device (logs/device-simulator.log 236797-236896), inside that tap, the
+   signature of T-207 - XCTest's digitizer registered twice, two touch states
+   for one sender, the lift dropped, the touch cancelled while still down:
+
+15:21:58.508881 backboardd: Connection added: IOHIDEventSystemConnection ... pid:90155 process:testmanagerd
+15:21:58.531624 backboardd: unknown senderID: 0x103EE5800083E
+15:21:58.531707 backboardd: digitizer attached (sender 103EE5800083E)
+15:21:58.531881 backboardd: *** already have a main display digitizer
+15:21:58.532069 backboardd: we already have a service for senderID:103EE5800083E
+15:21:58.533095 backboardd: init: <BKDirectTouchState: 0x110f99ea0; ... senderID: 0x103EE5800083E ...>
+15:21:58.533273 backboardd: *** unknown digitizer <BKIOHIDService: 0x110125f00; serviceStatus: <unknown> ...>
+15:21:58.533453 backboardd: init: <BKDirectTouchState: 0x110f982a0; ... senderID: 0x103EE5800083E ...>   (a second touch state)
+15:21:58.533623 backboardd: touch down without previous range event: 2
+15:21:58.548516 backboardd: didn't see a previous touch down or range-in event for pathIndex:2; skipping event
+   ... 9 more "skipping event" to 15:21:58.648204
+15:21:58.754520 backboardd: Connection removed: ... process:testmanagerd
+15:21:58.754645 backboardd: digitizer detached (sender 103EE5800083E) builtIn:1
+15:21:58.754774 backboardd: cancel -- digitizer did disappear:<BKDirectTouchState: 0x110f982a0; ... contacts: [pathIndex: 2; touchIdentifier: 1461; touching; locked; ...
+15:21:58.754926 backboardd: canceling paths contacts: [pathIndex: 2; touchIdentifier: 1461; touching; ... sceneID:com.rehearsal.app-default
+
+   The touch reached the app as a touch-down and then a cancel, never a lift:
+   no press, so no onPress, so no alert.
+
+3. touch-scan (node audit/evidence/T-207/touch-scan.mjs rehearsal-calendar-native/e2e/out/failed/full-e2e-ac6c57c-2026-11-29T13-42-32-661Z):
+
+artifacts  Names and counts read right: digitizers 19, registered twice 1 (s after the app's last scene change: 66.17s/tap 9 after "unspecified -> foreground"), app scene changes 7, taps lost 1
+    lost 15:21:58.548 -> Something have changed in the UI judging by view hierarchy. Proceed.
+
+1 flow logs, 19 digitizers attached, 1 registered twice, 1 taps lost
+
+   One tap lost in the flow, and it is this one. The other 18 were whole.
+
+4. Without that tap the flow fails the same way at the same assertion
+   (probe-without-the-lost-tap.txt).
+
+So the app did not refuse the tap: it never got one. The bug the step guards
+(T-256: the button's and the alert's words) is not back: the button read
+"Eliminar las marcas de este día" in the red run itself, and the alert's title
+and message are read in the green run (green-after.txt). The tap goes through
+e2e/subflows/tap-and-see.yaml (T-207's one mechanism, one repeat) with
+SEE "¿Eliminar (las marcas|datos)\?". A second tap is harmless: it is taken
+only when no alert came, and if the first landed late the alert covers the
+button.

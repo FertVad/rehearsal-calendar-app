@@ -1,0 +1,69 @@
+T-437, red before: the new invitePage.test.js on the old server/routes/invitePage.js
+(base de8a59df, APP_STORE_URL = https://apps.apple.com/app/id6830809401).
+
+$ cd rehearsal-calendar-native/server && NODE_OPTIONS=--experimental-vm-modules npx jest __tests__/routes/invitePage.test.js
+
+FAIL __tests__/routes/invitePage.test.js
+  ✓ all four languages are in the markup, English shown and the rest hidden until a script picks one (191 ms)
+  ✓ the page is Rehearsly with its logo, and the old name is gone (21 ms)
+  ✕ the App Store button leads to the app, and the steps say to come back after installing (12 ms)
+  ✕ the App Store link names the invite campaign and nothing about the person or the invitation (31 ms)
+  ✓ the Smart App Banner carries no campaign (7 ms)
+  ✓ the Smart App Banner names the app and hands it this invitation's address (4 ms)
+  ✓ an untrusted code stays escaped data in the banner and the links (6 ms)
+  ✓ en reads as its editor left it: "shows when everyone in the project is free", not "whole cast" (10 ms)
+  ✓ ru reads as its editor left it: "когда свободны все участники проекта", not "свободна вся команда" (6 ms)
+  ✓ es reads as its editor left it: "Tienes una invitación a un proyecto", not "Te invitaron" (5 ms)
+  ✓ es reads as its editor left it: "cuándo están libres todos los participantes", not "elenco" (4 ms)
+  ✓ es reads as its editor left it: "Pasa directamente al paso 2. Instalarla no abre la invitación", not "directo al paso" (5 ms)
+  ✓ de reads as its editor left it: "wann alle im Projekt Zeit haben", not "Ensemble" (4 ms)
+  ✓ de reads as its editor left it: "Rehearsly wird geöffnet …", not "Rehearsly wird geöffnet …" (5 ms)
+  ✓ the Expo development link is kept beside the installed app's (6 ms)
+
+  ● the App Store button leads to the app, and the steps say to come back after installing
+
+    expect(received).toContain(expected) // indexOf
+
+    Expected substring: "href=\"https://apps.apple.com/app/apple-store/id6830809401?pt=129331369&amp;ct=invite&amp;mt=8\""
+    Received string:    "<a href=\"https://apps.apple.com/app/id6830809401\" class=\"btn btn--ghost\" id=\"appStoreButton\">"
+
+      78 |   expect(button).not.toBeNull();
+      79 |   // The & between the parameters is written as HTML writes it in an attribute.
+    > 80 |   expect(button[0]).toContain(`href="${APP_STORE.replace(/&/g, '&amp;')}"`);
+         |                     ^
+      81 |   expect(html).toMatch(/<ol [^>]*class="steps"/);
+      82 |   expect(html).toContain('Вернитесь на эту страницу и нажмите «Открыть приглашение»');
+      83 | });
+
+      at Object.toContain (__tests__/routes/invitePage.test.js:80:21)
+
+  ● the App Store link names the invite campaign and nothing about the person or the invitation
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 1
+
+      Array [
+    -   "https://apps.apple.com/app/apple-store/id6830809401?pt=129331369&ct=invite&mt=8",
+    +   "https://apps.apple.com/app/id6830809401",
+      ]
+
+       96 |   ];
+       97 |   for (const html of pages) {
+    >  98 |     expect(appStoreLinks(html)).toEqual([APP_STORE]);
+          |                                 ^
+       99 |   }
+      100 |   const url = new URL(APP_STORE);
+      101 |   expect(url.pathname).toBe('/app/apple-store/id6830809401');
+
+      at Object.toEqual (__tests__/routes/invitePage.test.js:98:33)
+
+Test Suites: 1 failed, 1 total
+Tests:       2 failed, 13 passed, 15 total
+Snapshots:   0 total
+Time:        3.989 s, estimated 4 s
+Ran all test suites matching __tests__/routes/invitePage.test.js.
+
+"the Smart App Banner carries no campaign" is green before and after: it holds
+the banner where the task leaves it (SOURCES.md), it is not the change's proof.

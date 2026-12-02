@@ -1,0 +1,88 @@
+T-436, the native editors' texts — the tests of this step on the text before it.
+01.12.2026 (the session ran past midnight: 02.12.2026).
+
+The tests are the new ones (privacyPage.test.js, policyNotice.test.js as committed
+with this file); the texts are those of c9792497, the head of auto/main, which is
+what auto/deferred/T-436 carried:
+
+  git restore --source=HEAD --worktree -- \
+    rehearsal-calendar-native/server/public/privacy.html \
+    rehearsal-calendar-native/server/services/email/messages.js
+  cd rehearsal-calendar-native/server
+  NODE_OPTIONS=--experimental-vm-modules npx jest \
+    __tests__/routes/privacyPage.test.js __tests__/services/policyNotice.test.js
+
+Test Suites: 2 failed, 2 total
+Tests:       46 failed, 160 passed, 206 total
+
+The failing tests (jest's own list, sorted):
+
+  ● --send › writes once to every account with a usable address, in its language, and reports counts only
+  ● privacy policy, de › has a section on Meta: why, what Meta receives, what it does not, where the SDK is not started
+  ● privacy policy, de › names Meta among the recipients, apart from the providers that work for us only
+  ● privacy policy, de › names the internal statistics as a purpose: what they use, who sees them, nothing to third parties
+  ● privacy policy, de › no longer says there is no analytics or tracking SDK, or that the data is not used for advertising
+  ● privacy policy, de › no longer words Meta’s place as the native editors found wrong
+  ● privacy policy, de › promises no way to stop the SDK that the app does not have
+  ● privacy policy, de › says that what Meta received does not go with the account, and names deleting the app among the rights
+  ● privacy policy, de › says the app does not ask for the tracking permission, and of Meta only that it may restrict its use
+  ● privacy policy, en › has a section on Meta: why, what Meta receives, what it does not, where the SDK is not started
+  ● privacy policy, en › names Meta among the recipients, apart from the providers that work for us only
+  ● privacy policy, en › names the internal statistics as a purpose: what they use, who sees them, nothing to third parties
+  ● privacy policy, en › no longer says there is no analytics or tracking SDK, or that the data is not used for advertising
+  ● privacy policy, en › no longer words Meta’s place as the native editors found wrong
+  ● privacy policy, en › promises no way to stop the SDK that the app does not have
+  ● privacy policy, en › says that what Meta received does not go with the account, and names deleting the app among the rights
+  ● privacy policy, en › says the app does not ask for the tracking permission, and of Meta only that it may restrict its use
+  ● privacy policy, es › confirms that the providers protect the data as this policy does
+  ● privacy policy, es › has a section on Meta: why, what Meta receives, what it does not, where the SDK is not started
+  ● privacy policy, es › names Meta among the recipients, apart from the providers that work for us only
+  ● privacy policy, es › names the internal statistics as a purpose: what they use, who sees them, nothing to third parties
+  ● privacy policy, es › no longer says there is no analytics or tracking SDK, or that the data is not used for advertising
+  ● privacy policy, es › no longer words Meta’s place as the native editors found wrong
+  ● privacy policy, es › promises no way to stop the SDK that the app does not have
+  ● privacy policy, es › says that what Meta received does not go with the account, and names deleting the app among the rights
+  ● privacy policy, es › says the app does not ask for the tracking permission, and of Meta only that it may restrict its use
+  ● privacy policy, ru › confirms that the providers protect the data as this policy does
+  ● privacy policy, ru › has a section on Meta: why, what Meta receives, what it does not, where the SDK is not started
+  ● privacy policy, ru › names Meta among the recipients, apart from the providers that work for us only
+  ● privacy policy, ru › names the internal statistics as a purpose: what they use, who sees them, nothing to third parties
+  ● privacy policy, ru › no longer says there is no analytics or tracking SDK, or that the data is not used for advertising
+  ● privacy policy, ru › no longer words Meta’s place as the native editors found wrong
+  ● privacy policy, ru › promises no way to stop the SDK that the app does not have
+  ● privacy policy, ru › says that what Meta received does not go with the account, and names deleting the app among the rights
+  ● privacy policy, ru › says the app does not ask for the tracking permission, and of Meta only that it may restrict its use
+  ● the notice › de says that Meta also uses what it receives for its own purposes, as the policy does
+  ● the notice › de says what changes, from which version, and where the policy is
+  ● the notice › en says that Meta also uses what it receives for its own purposes, as the policy does
+  ● the notice › en says what changes, from which version, and where the policy is
+  ● the notice › es says that Meta also uses what it receives for its own purposes, as the policy does
+  ● the notice › es says what changes, from which version, and where the policy is
+  ● the notice › ru says that Meta also uses what it receives for its own purposes, as the policy does
+  ● the notice › ru says what changes, from which version, and where the policy is
+  ● what was checked against the code and the providers’ help, de › the equal-protection promise covers the providers that receive data from us
+  ● what was checked against the code and the providers’ help, es › the equal-protection promise covers the providers that receive data from us
+  ● what was checked against the code and the providers’ help, ru › the equal-protection promise covers the providers that receive data from us
+
+What each group is red on:
+- "promises no way to stop the SDK…": the old page links aboutads.info and
+  youronlinechoices.eu (E7);
+- "says the app does not ask for the tracking permission…": no paragraph on iOS 17
+  and "may restrict" (E6);
+- "says that what Meta received does not go with the account…": no sentence in
+  "How long we keep it", no item in "Your rights" (E9, E10);
+- "has a section on Meta…": no pixel density in meta-sent (E11), the old reason
+  for the six countries (E8), "Facebook or Instagram" alone (E5), the old opening
+  of Apple's install report (E12);
+- "names Meta among the recipients…", "no longer words Meta’s place…": "not a
+  service provider like the others", "other than Meta," after the verb (E1, E2, E4);
+- "names the internal statistics…", "no longer says…": the old lede and the old
+  statistics sentence (E3, E13);
+- the notice: the old email has none of the editors' shared sentences, no
+  availability, no "closed", and the old subjects in ru and es (E14).
+
+Then the new texts back from the index:
+
+  git restore --worktree -- <the same two files>
+
+and green: green-after-natives.txt.

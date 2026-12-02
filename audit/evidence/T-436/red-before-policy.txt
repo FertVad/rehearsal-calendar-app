@@ -1,0 +1,43 @@
+T-436 — the policy tests on the policy as it was (server/public/privacy.html at de8a59df), 01.12.2026
+
+$ cd rehearsal-calendar-native/server && NODE_OPTIONS=--experimental-vm-modules npx jest __tests__/routes/privacyPage.test.js __tests__/utils/privacyProcessors.test.js --verbose
+(the failing tests and the totals; each name four times, once per language: en, ru, es, de)
+
+FAIL __tests__/utils/privacyProcessors.test.js
+    ✕ the update date is that of the last revision (T-269), as each language writes a date (3 ms)
+    ✕ the update date is that of the last revision (T-269), as each language writes a date (2 ms)
+    ✕ the update date is that of the last revision (T-269), as each language writes a date (4 ms)
+    ✕ the update date is that of the last revision (T-269), as each language writes a date (2 ms)
+FAIL __tests__/routes/privacyPage.test.js
+    ✕ names the internal statistics as a purpose: what they use, who sees them, nothing to third parties (6 ms)
+    ✕ no longer says there is no analytics or tracking SDK, or that the data is not used for advertising (2 ms)
+    ✕ has a section on Meta: why, what Meta receives, what it does not, where the SDK is not started (3 ms)
+    ✕ promises no way to stop the SDK that the app does not have (1 ms)
+    ✕ names Meta among the recipients, apart from the providers that work for us only (2 ms)
+    ✕ says that Meta receives nothing of the Google and Apple sign-in data
+    ✕ names the internal statistics as a purpose: what they use, who sees them, nothing to third parties (5 ms)
+    ✕ no longer says there is no analytics or tracking SDK, or that the data is not used for advertising (2 ms)
+    ✕ has a section on Meta: why, what Meta receives, what it does not, where the SDK is not started (2 ms)
+    ✕ promises no way to stop the SDK that the app does not have (1 ms)
+    ✕ names Meta among the recipients, apart from the providers that work for us only (1 ms)
+    ✕ says that Meta receives nothing of the Google and Apple sign-in data (1 ms)
+    ✕ names the internal statistics as a purpose: what they use, who sees them, nothing to third parties (3 ms)
+    ✕ no longer says there is no analytics or tracking SDK, or that the data is not used for advertising (2 ms)
+    ✕ has a section on Meta: why, what Meta receives, what it does not, where the SDK is not started (2 ms)
+    ✕ promises no way to stop the SDK that the app does not have (1 ms)
+    ✕ names Meta among the recipients, apart from the providers that work for us only (1 ms)
+    ✕ says that Meta receives nothing of the Google and Apple sign-in data (1 ms)
+    ✕ names the internal statistics as a purpose: what they use, who sees them, nothing to third parties (3 ms)
+    ✕ no longer says there is no analytics or tracking SDK, or that the data is not used for advertising (2 ms)
+    ✕ has a section on Meta: why, what Meta receives, what it does not, where the SDK is not started (10 ms)
+    ✕ promises no way to stop the SDK that the app does not have (1 ms)
+    ✕ names Meta among the recipients, apart from the providers that work for us only (1 ms)
+    ✕ says that Meta receives nothing of the Google and Apple sign-in data (1 ms)
+Test Suites: 2 failed, 2 total
+Tests:       28 failed, 149 passed, 177 total
+
+"promises no way to stop the SDK…" is red here only because the section it
+reads does not exist yet. The one test of the new ones that passes on the old
+page is "the storefronts the policy names are the ones where the app does not
+start Meta's SDK": it reads the app's list (src/shared/services/metaSdk.ts),
+not the page.

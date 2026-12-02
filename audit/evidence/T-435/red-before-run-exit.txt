@@ -1,0 +1,29 @@
+T-435, review round 1, remark 2: node --test e2e/__tests__/native.test.mjs
+(from rehearsal-calendar-native, 01.12.2026), the new test on e2e/run.mjs of
+a9a4b308 — the Meta failure set process.exitCode = 1 and left the flag
+exitCode() is made of, so an EnvironmentError after the Release flows would
+have rewritten the run's code to 75, "not ready, not the change".
+
+✔ a device log that says Meta's SDK was not started on the simulator passes (1.259125ms)
+✔ a device log that does not say so, says it started, or names a host of Meta's is a failure (0.74025ms)
+✖ a run whose device log showed Meta's SDK ends 1, whatever the machine does after (6.10475ms)
+ℹ tests 10
+ℹ pass 9
+ℹ fail 1
+
+test at e2e/__tests__/native.test.mjs:172:1
+✖ a run whose device log showed Meta's SDK ends 1, whatever the machine does after (6.10475ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /^\s*flowsFailed = true;$/m. Input:
+
+  'const meta = metaInDeviceLog(text);\n' +
+    '    if (!meta.length) {\n' +
+    "      step('the Release app\\'s device log: Meta\\'s SDK was not started (simulator), and no host of Meta\\'s is named');\n" +
+    '      return;\n' +
+    '    }\n' +
+    '    process.exitCode = 1;\n' +
+    '    '
+
+      at TestContext.<anonymous> (file:///…/rehearsal-calendar-native/e2e/__tests__/native.test.mjs:180:10)
+
+After the fix (flowsFailed = true beside the exit code): 10 of 10 pass
+(green-after.txt).

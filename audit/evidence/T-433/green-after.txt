@@ -1,0 +1,38 @@
+T-433: flow 89 with the day gone's "Eliminar las marcas de este día" through tap-and-see.yaml
+(ac6c57c and the change, 29.11.2026; npm run e2e -- e2e/flows/89-names-and-counts-read-right.yaml)
+
+Run of 16:23 (Maestro artifacts e2e/out/artifacts/2026-11-29_162330):
+
+[e2e] installing the Debug app and running the flows
+
+Waiting for flows to complete...
+[Passed] Names and counts read right (7m 3s)
+
+1/1 Flow Passed in 7m 3s
+
+   The command was cut at its ten minutes after this line, while Maestro was
+   closing its session (an IllegalStateException from simctl uninstall of its
+   driver), so the run's own closing lines - "taps taken again" among them -
+   were not printed. Maestro's log of the step:
+
+16:26:04.271 Assert that ".*Eliminar (las marcas de este día|datos de esta fecha).*" is visible COMPLETED
+16:26:13.061 Run flow when ".*Eliminar las marcas de este día.*" is not visible SKIPPED      (T-256: the button's words)
+16:26:17.894 Tapping on element: ... accessibilityText=, Eliminar las marcas de este día, bounds=[20,668][373,715]   (tap-and-see, the one tap)
+16:26:23.298 Take screenshot 89-delete-marks-alert-es COMPLETED
+16:26:30.340 Run flow when "¿Eliminar las marcas\?" is not visible SKIPPED                   (T-256: the alert's title)
+16:26:32.515 JsConsole: 89-delete-marks-alert-es: no text cut there
+16:26:34.278 Tap on "Cancelar", Below "¿Eliminar (las marcas|datos)\?" COMPLETED
+16:26:35.309 Assert that "¿Eliminar (las marcas|datos)\?" is not visible COMPLETED
+16:30:54.039 JsConsole: 89 not as a native speaker writes it: ""
+
+   No "tap-again.js" in the log: the tap landed the first time, as it does but
+   about once in 250, and tap-and-see took no second. Every text the flow
+   guards (T-250, T-256, T-258, T-261) read right: output.wrong is empty.
+
+A run before it, of 16:13 (artifacts 2026-11-29_161331), was cut at ten minutes
+at its last steps (16:20:56, the Russian conflict alert's "Отменить"), its
+simulator having taken three minutes to start; it had passed this step the
+same way (16:16:58-16:17:27) and nothing in it had failed.
+
+The second-tap path of tap-and-see.yaml itself is T-207's
+(audit/evidence/T-207/tap-and-see-check.txt); nothing in it changed here.

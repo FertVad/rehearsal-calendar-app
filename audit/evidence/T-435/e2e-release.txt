@@ -1,0 +1,46 @@
+T-435: npm run e2e -- e2e/release/01-launch.yaml, at 0153481d (FBSDKCoreKit
+18.0.3), 01.12.2026, review round 1.
+Neither green nor red here: cut off by the ten-minute command limit (exit 143)
+in `pod install`, as the run at b52b0f9e was, and T-424's two before it
+(audit/evidence/T-424/e2e-release-launch.txt). The supervisor's run decides.
+
+plugins/ is a native input (e2e/native.mjs, nativeInputs), so the run made the
+iOS project anew: prebuild, then pod install. The generated project
+(e2e/.native/ios) has the new lines and no meta-sdk folder:
+
+  $ ls e2e/.native/ios
+  build  Podfile  Podfile.properties.json  Pods  Rehearsly  Rehearsly.xcodeproj
+  Podfile:26:  pod 'FBSDKCoreKit', '18.0.3'
+  Podfile:68:    meta_kits = %w[FBAEMKit FBSDKCoreKit FBSDKCoreKit_Basics]
+
+e2e/out/prepare.log, its last lines:
+
+   15 78.5M   15 12.0M    0     0  71482      0  0:19:11  0:02:56  0:16:15 80642
+  [!] Invalid `Podfile` file: SIGTERM.
+   #  from …/e2e/.native/ios/Podfile:49
+   >    use_react_native!(
+
+React Native's tarballs come from Maven for every new project (docs/e2e.md:
+"pod install alone took 145 s to 1782 s"); at some 70 KB/s the 78.5 MB one
+alone is 19 minutes. CocoaPods was stopped while it still read the Podfile,
+before it resolved anything — so this run says nothing of Meta's pod, for or
+against. (The run at b52b0f9e was read as "no complaint of the pod's line",
+and that was wrong for the same reason: the supervisor's run got to the
+resolution and CocoaPods refused 19.0.1, which is not in trunk.) No
+inputs.sha256 stamp was written, so the supervisor's run starts the project
+over.
+
+What was checked instead, and does reach the resolution: CocoaPods' own run
+over the plugin's Podfile lines, without React Native's pods (pod-install.txt)
+— 18.0.3 resolved from trunk, three pods installed, the post_install check
+passed; and the module compiled and linked against the released 18.0.3
+frameworks (frameworks-check.txt). Neither is a build of the whole app.
+
+What the supervisor's run checks by itself (e2e/run.mjs, watchDevice;
+e2e/native.mjs, metaInDeviceLog; e2e/__tests__/native.test.mjs): after the
+Release flows the app's device log (e2e/out/release-device.log) must have
+"[Meta] the SDK is not started: simulator", must not have "[Meta] the SDK is
+started", and must name no host of Meta's (facebook.com, facebook.net,
+fbcdn.net, fbsbx.com, fb.com). Otherwise the run fails with "[e2e] FAILED:
+Meta's SDK on the simulator" and ends 1 — from this round on also when the
+machine fails after it (red-before-run-exit.txt).

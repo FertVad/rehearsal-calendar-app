@@ -12,7 +12,8 @@
       "claude/release-admin-ads": false,
       "claude/release-cdn-cache": false,
       "claude/landing-first-paint": false,
-      "claude/store-campaign-links": false
+      "claude/store-campaign-links": false,
+      "claude/release-meta": false
     }
   },
   "builds": [

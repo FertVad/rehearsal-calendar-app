@@ -1,0 +1,62 @@
+T-439, red before: plugins/meta-sdk/__tests__/meta-sdk.test.mjs as of aaf4a233
+(git restore --source=HEAD~1 over the fix 90324033), run with no lipo in PATH.
+
+  node audit/evidence/T-439/no-lipo.mjs --linux
+
+NOT a Linux run. Docker (`docker run … node:26`) and `gh run view` are refused
+in this session, so this is the Mac with PATH cut down to ruby and uname and
+process.platform replaced by 'linux' in the test's process (as-linux.mjs). The
+old file does not read the platform, so the replacement changes nothing here;
+what makes it red is the missing lipo, and the two tests and the error are the
+ones of GitHub's runs 46658399054, 46697361219, 46823235916:
+`check.rb:13:in 'popen': No such file or directory - lipo (Errno::ENOENT)`.
+
+real platform: darwin; the test's process.platform: 'linux' (replaced, not a Linux run)
+PATH: ruby and uname only; lipo in it: no (ENOENT)
+ruby: ruby 2.6.10p210 (2022-04-12 revision 67958) [universal.arm64e-darwin26]
+
+✔ the Podfile has FBSDKCoreKit alone, at 18.0.3 exactly, from CocoaPods' trunk (7.894375ms)
+✔ the Podfile checks Meta's device frameworks for arm64e in post_install, and edits none (1.226417ms)
+✖ pod install goes on when the three device frameworks are arm64 only (428.1655ms)
+✖ pod install stops when a device framework has an arm64e slice, whichever of the three (358.197875ms)
+✔ pod install stops when the check has nothing to read: a framework is not where it looks (353.499792ms)
+✔ Info.plist names the app to Meta and asks for the install and the launch only (19.193666ms)
+✔ nothing the events do not need: no fb… scheme, no query schemes, no ad network list, no tracking prompt (2.380209ms)
+✔ the generated app target compiles the module once (0.800584ms)
+✔ the SDK is started in one place, and only past the refusals (3.985ms)
+✔ nothing about the person goes to the SDK: no user id, no user data, no events of the app's own (87.400375ms)
+✔ the app's own privacy manifest says nothing of the SDK's: FBSDKCoreKit brings its own (0.740167ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 9
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7163.057458
+
+✖ failing tests:
+
+test at plugins/meta-sdk/__tests__/meta-sdk.test.mjs:147:1
+✖ pod install goes on when the three device frameworks are arm64 only (428.1655ms)
+  AssertionError [ERR_ASSERTION]: /var/folders/qv/yq628xd54pv_hh6l436fbyzc0000gn/T/rehearsly-pods-LHD2GE/check.rb:13:in `popen': No such file or directory - lipo (Errno::ENOENT)
+  	from /var/folders/qv/yq628xd54pv_hh6l436fbyzc0000gn/T/rehearsly-pods-LHD2GE/check.rb:13:in `block in <main>'
+  	from /var/folders/qv/yq628xd54pv_hh6l436fbyzc0000gn/T/rehearsly-pods-LHD2GE/check.rb:11:in `each'
+  	from /var/folders/qv/yq628xd54pv_hh6l436fbyzc0000gn/T/rehearsly-pods-LHD2GE/check.rb:11:in `<main>'
+
+  1 !== 0
+
+      at TestContext.<anonymous> (…/plugins/meta-sdk/__tests__/meta-sdk.test.mjs:149:10)
+
+test at plugins/meta-sdk/__tests__/meta-sdk.test.mjs:152:1
+✖ pod install stops when a device framework has an arm64e slice, whichever of the three (358.197875ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /FBAEMKit\.framework\/FBAEMKit has an arm64e slice \(arm64 arm64e\)/. Input:
+
+  "/var/folders/qv/yq628xd54pv_hh6l436fbyzc0000gn/T/rehearsly-pods-MwGiMd/check.rb:13:in `popen': No such file or directory - lipo (Errno::ENOENT)\n" +
+    "\tfrom …/check.rb:13:in `block in <main>'\n" +
+    "\tfrom …/check.rb:11:in `each'\n" +
+    "\tfrom …/check.rb:11:in `<main>'\n"
+
+      at TestContext.<anonymous> (…/plugins/meta-sdk/__tests__/meta-sdk.test.mjs:156:12)
+
+exit 1

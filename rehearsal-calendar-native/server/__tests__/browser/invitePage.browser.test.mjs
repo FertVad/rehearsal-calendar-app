@@ -194,7 +194,7 @@ for (const mode of ['disabled', 'unavailable']) {
     assert.equal(await page.locator('h1').innerText(), 'You’ve been invited to a project');
     assert.equal(await page.locator('[data-l]:not([data-l="en"]):visible').count(), 0);
     assert.equal(await page.locator('#appStoreButton').isVisible(), true);
-    assert.equal(await page.locator('#appStoreButton').getAttribute('href'), 'https://apps.apple.com/app/id6830809401');
+    assert.equal(await page.locator('#appStoreButton').getAttribute('href'), 'https://apps.apple.com/app/apple-store/id6830809401?pt=129331369&ct=invite&mt=8');
     assert.equal(await page.locator('#langSwitch').isVisible(), false, 'No language buttons that cannot work');
     if (mode === 'unavailable') assert.deepEqual(blockedScripts, ['/invite-page/invite.js']);
   });
