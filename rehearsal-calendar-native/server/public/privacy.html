@@ -30,12 +30,14 @@
       Rehearsly keeps what it needs to run the app and schedule rehearsals, plus
       two records for its internal statistics, described below: the days you use
       the app, and counts of how often invitations are opened and how many people
-      join through them. We do not sell your data, and the app shows no ads. From
-      version 1.0.3 the app includes Meta’s SDK, which tells Meta that the app
-      was installed and opened, so that we can measure our own ads on Facebook
-      and Instagram. It is not used if the country of your App Store account is
-      in the EU or the EEA, or is the United Kingdom, Switzerland or Russia.
-      “Meta and install measurement” below says what it sends.
+      join through them. We do not sell your data, and the app shows no ads.
+      Starting with version 1.0.3, the app includes Meta’s SDK (software
+      development kit), which tells Meta that the app was installed and opened,
+      so that we can measure our own ads on Facebook and Instagram. Meta also
+      uses what it receives for its own purposes. The SDK is not used if the
+      country or region of your App Store account is in the EU or the EEA, or is
+      the United Kingdom, Switzerland or Russia. “Meta and install measurement”
+      below says what the SDK sends and how Meta uses it.
     </p>
 
     <h2>Who is responsible</h2>
@@ -178,7 +180,7 @@
     </p>
     <p>
       Only the person who runs Rehearsly sees these statistics. They are not
-      shared with third parties, and nothing from them goes to Meta.
+      shared with any third party, Meta included.
     </p>
 
     <h3>About calendar import</h3>
@@ -224,37 +226,37 @@
     </p>
 
     <h2>Who else processes your data</h2>
-    <p>We rely on a few service providers, each for one specific job. Meta, the last on the list, is a different case:</p>
+    <p>We rely on a few service providers, each for one specific job. Meta, last on the list, is a different case:</p>
     <ul id="processors-en">
       <li><strong>Neon</strong> — database hosting (United States)</li>
       <li><strong>Vercel</strong> — server hosting</li>
       <li><strong>Resend</strong> — sends our emails: your codes for signing up, resetting your password and changing your email address, and notices of material changes to this policy; it receives your email address and the message (EU, Ireland)</li>
       <li><strong>Expo Push Service</strong>, and through it Apple’s APNs — delivery of notifications</li>
       <li><strong>Google</strong> and <strong>Apple</strong> — only if you choose their sign-in</li>
-      <li><strong>Meta</strong> (Meta Platforms, Inc., United States) — not a service provider like the others: it receives what “Meta and install measurement” below describes, and also uses it for its own purposes</li>
+      <li><strong>Meta</strong> (Meta Platforms, Inc., United States) — unlike the others, it does not work only for us: it receives the data described under “Meta and install measurement” below, prepares reports on our ads for us, and also uses that data for its own purposes</li>
     </ul>
-    <p>We confirm that each of these providers that receives your data from us, other than Meta, gives it the same or equal protection as stated in this policy, and uses it only to provide its service to us. Meta handles what it receives under its own terms and privacy policy, as described below.</p>
+    <p>We confirm that, with the exception of Meta, each of these providers that receives your data from us gives it the same or equal protection as stated in this policy, and uses it only to provide its service to us. Meta handles what it receives under its own terms and privacy policy, as described below.</p>
     <p>We do not share your data with any other company, and we never sell it.</p>
 
     <h2 id="meta-en">Meta and install measurement</h2>
     <p>
       We advertise Rehearsly on Facebook and Instagram. To see whether those ads
-      lead to installs, the app includes Meta’s SDK (the Facebook SDK for iOS)
-      from version 1.0.3. We use it for one thing: it tells Meta that the app was
+      lead to installs, we have included Meta’s SDK (the Facebook SDK for iOS) in
+      the app, starting with version 1.0.3. We use it for one thing: it tells Meta that the app was
       installed and opened. The app shows no ads, and we do not sell your data.
     </p>
 
     <h3>What Meta receives</h3>
     <ul id="meta-sent-en">
       <li>That the app was installed, and when it is opened and closed, with the length of each session</li>
-      <li>A random identifier that the SDK creates on your device for this installation of the app. It is not your device’s advertising identifier, and it is not linked to your Rehearsly account</li>
-      <li>Technical details of the device and the app: device model, iOS version, the app’s version and identifier, language and region, time zone, mobile carrier, screen size and number of processor cores</li>
+      <li>A random identifier that the SDK creates on your device for your installation of the app. It is not your device’s advertising identifier, and it is not linked to your Rehearsly account</li>
+      <li>Technical details of the device and the app: device model, iOS version, the app’s version and identifier, language and region, time zone, mobile carrier, screen size and pixel density, and the number of processor cores</li>
       <li>Your IP address, as with any request sent over the internet</li>
-      <li>The SDK’s own technical records: that it started, which of its components the app contains, which of its settings are on, and whether background refresh is allowed for the app</li>
+      <li>The SDK’s own technical records: that it started, which of its components the app contains, which of its settings are on, and whether Background App Refresh is on for the app</li>
     </ul>
     <p>
-      The SDK also downloads its settings for Rehearsly from Meta. Those requests
-      reach Meta from your device as well.
+      The SDK also downloads its settings for Rehearsly from Meta. These requests,
+      too, go from your device to Meta.
     </p>
 
     <h3>What Meta does not receive</h3>
@@ -262,7 +264,7 @@
       <li>Your name, email address or phone number</li>
       <li>Your Rehearsly account identifier, or anything from signing in with Google or Apple</li>
       <li>Your projects, rehearsals, availability or calendar, or anything else you enter or see in the app</li>
-      <li>Your device’s advertising identifier (IDFA): the SDK is set not to collect it, and the app does not ask for permission to track you — without that permission, iOS returns only zeros</li>
+      <li>Your device’s advertising identifier (IDFA): the SDK is set not to collect it, and the app does not ask for permission to track you — without that permission, the identifier iOS gives apps is all zeros</li>
     </ul>
 
     <h3>Where the SDK is not used</h3>
@@ -271,24 +273,31 @@
       you are. The SDK is not started, and sends nothing to Meta, in these cases:
     </p>
     <ul id="meta-closed-en">
-      <li>A country of the European Union, Iceland, Liechtenstein, Norway, the United Kingdom or Switzerland: the rules there require your consent before an identifier for measuring ads is stored on your device, and Rehearsly does not ask for it</li>
+      <li>An EU country, Iceland, Liechtenstein, Norway, the United Kingdom or Switzerland: the rules there do not allow an identifier for measuring ads to be stored on your device unless you are first given a choice, and Rehearsly does not offer one</li>
       <li>Russia: Meta shows no ads there</li>
-      <li>Country unknown: if iOS does not tell the app the country of the App Store account, the SDK stays off for that launch of the app</li>
+      <li>Country unknown: if iOS does not tell the app the country or region of your App Store account, the SDK stays off for that launch of the app</li>
     </ul>
 
     <h3>How Meta uses it</h3>
     <p>
-      The recipient is Meta Platforms, Inc. (United States). Meta is not one of
-      the service providers listed above, which work only for us. It prepares the
-      reports on our ads on our instructions, and it also uses what it receives
-      for its own purposes, under its
-      <a href="https://www.facebook.com/legal/terms/businesstools">Business Tools Terms</a> and its
-      <a href="https://www.facebook.com/privacy/policy/">Privacy Policy</a>: to measure, target and
-      deliver ads, to personalize what it shows people, and to secure and improve
-      its products. To do so, Meta may connect what it receives with a person who
-      uses Facebook or Instagram. Its terms say it may keep this information for
-      up to two years. In Meta’s reports we see totals only, such as the number of
-      installs — not who installed the app.
+      The recipient is Meta Platforms, Inc. (United States), and its
+      <a href="https://www.facebook.com/legal/terms/businesstools">Business Tools Terms</a> and
+      <a href="https://www.facebook.com/privacy/policy/">Privacy Policy</a> govern how it handles
+      what it receives. Unlike the other companies we rely on, Meta does not work
+      only for us. It prepares reports on our ads for us, and it also uses what it
+      receives for its own purposes: to measure, target and deliver ads, to
+      personalize what it shows people, and to secure and improve its products.
+      Meta’s terms allow it to link what it receives to people who use Facebook,
+      Instagram or other Meta products.
+    </p>
+    <p>
+      The app does not ask for permission to track you, so on iOS 17 and later
+      the SDK marks the app events it sends to Meta as sent without that
+      permission. Meta’s documentation says only that Meta may restrict its use
+      of such data; we have no way to check what Meta actually does with it.
+      Under its terms, Meta may keep this information for up to two years. In
+      Meta’s reports we see totals only, such as the number of installs — not who
+      installed the app.
     </p>
 
     <h3>How to stop it</h3>
@@ -297,15 +306,16 @@
       nothing more is sent. Deleting your Rehearsly account does not, because the
       SDK works whether or not you are signed in. We cannot look up or delete what
       Meta has already received: the identifier is not linked to your account, and
-      we do not know it. For opting out of the use of such information to target
-      ads, Meta’s terms point to
-      <a href="https://www.aboutads.info/choices">aboutads.info/choices</a> and
-      <a href="https://www.youronlinechoices.eu/">youronlinechoices.eu</a>.
+      we do not know it. If you use Facebook or Instagram, you can choose in your
+      Ad Preferences in Meta’s Accounts Center whether Meta uses activity
+      information from its ad partners, such as apps, to show you ads. That
+      choice does not stop the SDK from sending what is listed above.
     </p>
 
     <h3>Apple’s install report</h3>
     <p>
-      Separately, and in every country, the app tells iOS once that it has been
+      Separately from Meta’s SDK, and in every country — including those where
+      the SDK is not used — the app tells iOS once that it has been
       installed and opened (Apple’s SKAdNetwork). If the install followed one of
       our ads, Apple reports to Meta that the ad led to an install. That report
       comes from Apple and identifies neither you nor your device.
@@ -389,7 +399,7 @@
 
     <h2>How long we keep it</h2>
     <p>
-      Your data lives for as long as your account does. When you delete your
+      The data we keep about you lives for as long as your account does. When you delete your
       account, everything tied to it — your availability (including busy times
       imported from your calendars), the record of which rehearsals were added to
       your phone’s calendar, your notifications, seen marks, sign-in
@@ -427,6 +437,12 @@
       restored after a failure, and deleted data leaves it when that period ends.
       Vercel’s hosting logs are kept for about an hour.
     </p>
+    <p>
+      What Meta has received through its SDK is not tied to your account, so
+      deleting your account does not delete it; under Meta’s terms, Meta may keep
+      it for up to two years. Only deleting the app stops the SDK from sending
+      more.
+    </p>
 
     <h2>Your rights</h2>
     <ul>
@@ -436,6 +452,7 @@
       <li><strong>Stop calendar import</strong> — Profile → Calendar Sync.</li>
       <li><strong>Remove imported busy times</strong> — Profile → Calendar Sync → “Remove Imported Busy Times”.</li>
       <li><strong>Stop notifications</strong> — Profile → Notifications, or Settings → Notifications → Rehearsly on your iPhone.</li>
+      <li><strong>Stop what the app sends to Meta</strong> — delete the app from your device; see “Meta and install measurement”.</li>
       <li><strong>Get a copy of your data</strong> — write to us and we will send it.</li>
     </ul>
 
@@ -478,11 +495,13 @@
       пользуетесь приложением, и счётчики открытий приглашений и присоединений по
       ним (о них ниже). Мы не продаём ваши данные, и в приложении нет рекламы.
       Начиная с версии 1.0.3 в приложении есть SDK компании Meta: он сообщает
-      Meta, что приложение установлено и открыто, чтобы мы могли оценивать
-      собственную рекламу в Facebook и Instagram. SDK не используется, если
-      страна вашей учётной записи App Store входит в ЕС или ЕЭЗ либо это
-      Великобритания, Швейцария или Россия. Что именно он отправляет, сказано
-      ниже, в разделе «Meta и учёт установок».
+      Meta, что приложение установлено и открыто, чтобы мы могли оценивать,
+      как работает наша реклама в Facebook и Instagram. Meta использует
+      полученное и в собственных целях. SDK не используется, если в вашей
+      учётной записи App Store указана страна Европейского союза или Европейской
+      экономической зоны, Великобритания, Швейцария или Россия. Что именно
+      отправляет SDK и как Meta это использует, сказано ниже, в разделе «Meta и
+      учёт установок».
     </p>
 
     <h2>Кто отвечает за данные</h2>
@@ -624,8 +643,8 @@
       выше.
     </p>
     <p>
-      Эту статистику видит только тот, кто отвечает за Rehearsly. Третьим лицам она
-      не передаётся, и в Meta из неё ничего не попадает.
+      Эту статистику видит только тот, кто отвечает за Rehearsly. Третьим лицам, в
+      том числе Meta, она не передаётся.
     </p>
 
     <h3>Про импорт календаря</h3>
@@ -678,27 +697,27 @@
       <li><strong>Resend</strong> — отправка писем с кодами при регистрации, сбросе пароля и смене адреса, а также писем о существенных изменениях этой политики; получает ваш адрес и текст письма (ЕС, Ирландия)</li>
       <li><strong>Expo Push Service</strong> и через него APNs от Apple — доставка уведомлений</li>
       <li><strong>Google</strong> и <strong>Apple</strong> — только если вы выбрали вход через них</li>
-      <li><strong>Meta</strong> (Meta Platforms, Inc., США) — в отличие от остальных, не наш подрядчик: получает то, что описано ниже, в разделе «Meta и учёт установок», и использует это также в собственных целях</li>
+      <li><strong>Meta</strong> (Meta Platforms, Inc., США) — в отличие от остальных, работает не только на нас: получает то, что описано ниже, в разделе «Meta и учёт установок», готовит для нас отчёты о рекламе Rehearsly и использует полученное ещё и в собственных целях</li>
     </ul>
-    <p>Мы подтверждаем: те из этих сервисов, которые получают ваши данные от нас, — все, кроме Meta, — защищают их не хуже, чем обещает эта политика, и используют их только для того, чтобы оказывать нам свои услуги. Meta обращается с полученным по собственным условиям и политике конфиденциальности, как описано ниже.</p>
+    <p>Мы подтверждаем: за исключением Meta, каждый из этих сервисов, который получает от нас ваши данные, защищает их не хуже, чем обещает эта политика, и использует их только для того, чтобы оказывать нам свои услуги. С тем, что получает, Meta обращается по своим условиям и своей политике конфиденциальности — подробнее ниже.</p>
     <p>Никаким другим компаниям мы ваши данные не передаём и никогда их не продаём.</p>
 
     <h2 id="meta-ru">Meta и учёт установок</h2>
     <p>
       Мы рекламируем Rehearsly в Facebook и Instagram. Чтобы понимать, приводит ли
-      эта реклама к установкам, в приложении начиная с версии 1.0.3 есть SDK
-      компании Meta (Facebook SDK для iOS). Он нужен нам для одного: сообщать
+      эта реклама к установкам, мы начиная с версии 1.0.3 используем в приложении
+      SDK компании Meta (Facebook SDK для iOS). Он нужен нам для одного: сообщать
       Meta, что приложение установлено и открыто. В самом приложении рекламы нет,
       и ваши данные мы не продаём.
     </p>
 
     <h3>Что получает Meta</h3>
     <ul id="meta-sent-ru">
-      <li>Что приложение установлено, а также когда его открывают и закрывают и продолжительность каждого сеанса</li>
+      <li>Сведения о том, что приложение установлено, когда его открывают и закрывают и сколько длится каждый сеанс</li>
       <li>Случайный идентификатор, который SDK создаёт на вашем устройстве для этой установки приложения. Это не рекламный идентификатор устройства, и с аккаунтом Rehearsly он не связан</li>
-      <li>Технические сведения об устройстве и приложении: модель устройства, версия iOS, версия и идентификатор приложения, язык и регион, часовой пояс, мобильный оператор, размер экрана и число ядер процессора</li>
+      <li>Технические сведения об устройстве и приложении: модель устройства, версия iOS, версия и идентификатор приложения, язык и регион, часовой пояс, мобильный оператор, размер экрана, плотность пикселей и число ядер процессора</li>
       <li>Ваш IP-адрес — как при любом запросе в интернете</li>
-      <li>Служебные записи самого SDK: что он запущен, какие его компоненты есть в приложении, какие его настройки включены и разрешено ли приложению фоновое обновление</li>
+      <li>Служебные записи самого SDK: что он запущен, какие его компоненты есть в приложении, какие его настройки включены и разрешено ли приложению обновлять контент в фоне (настройка iOS «Обновление контента»)</li>
     </ul>
     <p>
       Кроме того, SDK загружает с серверов Meta свои настройки для Rehearsly; эти
@@ -709,7 +728,7 @@
     <ul id="meta-not-sent-ru">
       <li>Имя, адрес почты, номер телефона</li>
       <li>Идентификатор аккаунта Rehearsly и всё, что связано со входом через Google или Apple</li>
-      <li>Проекты, репетиции, занятость, календарь и вообще всё, что вы вводите или видите в приложении</li>
+      <li>Проекты, репетиции, занятость, календарь и любые другие данные, которые вы вводите или видите в приложении</li>
       <li>Рекламный идентификатор устройства (IDFA): его сбор в SDK выключен, а разрешения на отслеживание приложение не запрашивает — без такого разрешения iOS выдаёт вместо идентификатора одни нули</li>
     </ul>
 
@@ -720,23 +739,29 @@
       случаях:
     </p>
     <ul id="meta-closed-ru">
-      <li>Страны Европейского союза, Исландия, Лихтенштейн, Норвегия, Великобритания и Швейцария: по действующим там правилам сохранять на устройстве идентификатор для учёта рекламы можно только с вашего согласия, а Rehearsly его не запрашивает</li>
+      <li>Страны Европейского союза, Исландия, Лихтенштейн, Норвегия, Великобритания и Швейцария: по действующим там правилам сохранять на устройстве идентификатор для оценки рекламы можно, только если вам сначала предложили выбор, а Rehearsly такого выбора не предлагает</li>
       <li>Россия: Meta не показывает там рекламу</li>
-      <li>Страна неизвестна: если iOS не сообщает приложению страну учётной записи App Store, при этом запуске приложения SDK не включается</li>
+      <li>Страна неизвестна: если при запуске iOS не сообщает приложению страну учётной записи App Store, SDK в этот раз не включается</li>
     </ul>
 
     <h3>Как Meta использует эти сведения</h3>
     <p>
-      Получатель — Meta Platforms, Inc. (США). Meta не относится к сервисам из
-      списка выше, которые работают только на нас. Отчёты о нашей рекламе она
-      готовит по нашему поручению, но использует полученное и в собственных целях —
+      Получатель — Meta Platforms, Inc. (США). В отличие от остальных
+      сервисов из списка выше, Meta работает не только на нас. Отчёты о нашей
+      рекламе она готовит для нас, но использует полученное и в собственных целях —
       в соответствии со своими
       <a href="https://www.facebook.com/legal/terms/businesstools">Условиями использования инструментов для бизнеса</a> и
       <a href="https://www.facebook.com/privacy/policy/">Политикой конфиденциальности</a>: чтобы
       оценивать, подбирать и показывать рекламу, персонализировать то, что она
-      показывает людям, защищать и улучшать свои продукты. Для этого Meta может
-      связать полученное с человеком, который пользуется Facebook или Instagram.
-      По её условиям такие сведения могут храниться до двух лет. В отчётах Meta мы
+      показывает людям, защищать и улучшать свои продукты. Её условия позволяют
+      связывать полученное с людьми, которые пользуются Facebook, Instagram или
+      другими продуктами Meta. По тем же условиям такие сведения могут храниться
+      до двух лет. Приложение не запрашивает у вас разрешения на отслеживание.
+      Поэтому в iOS 17 и более поздних версиях SDK, отправляя Meta события
+      приложения, сообщает, что отслеживание не разрешено. О сведениях,
+      отправленных без такого разрешения, в документации Meta сказано лишь, что
+      компания может ограничить их использование; проверить, что Meta с ними
+      делает, мы не можем. В отчётах Meta мы
       видим только итоговые числа, например количество установок, но не то, кто
       именно установил приложение.
     </p>
@@ -747,20 +772,21 @@
       удалить приложение с устройства: после этого ничего не отправляется.
       Удаление аккаунта Rehearsly её не прекращает: SDK работает независимо от
       того, вошли ли вы в аккаунт. Найти или удалить то, что Meta уже получила, мы
-      не можем: идентификатор не связан с вашим аккаунтом, и мы его не знаем. Для
-      отказа от использования таких сведений при подборе рекламы условия Meta
-      отсылают к страницам
-      <a href="https://www.aboutads.info/choices">aboutads.info/choices</a> и
-      <a href="https://www.youronlinechoices.eu/">youronlinechoices.eu</a>.
+      не можем: идентификатор не связан с вашим аккаунтом, и мы его не знаем. Если
+      вы пользуетесь Facebook или Instagram, в Центре аккаунтов Meta, в разделе
+      рекламных предпочтений, можно выбрать, использует ли Meta сведения от своих
+      партнёров, например приложений, чтобы показывать вам рекламу. Этот выбор не
+      останавливает SDK: то, что перечислено выше, он отправляет по-прежнему.
     </p>
 
     <h3>Отчёт Apple об установке</h3>
     <p>
-      Отдельно от этого, причём в любой стране, приложение один раз сообщает iOS,
+      Независимо от SDK Meta и в любой стране, в том числе там, где SDK не
+      используется, приложение один раз сообщает iOS,
       что оно установлено и открыто (механизм Apple SKAdNetwork). Если установке
       предшествовала наша реклама, Apple сообщает Meta, что реклама привела к
-      установке. Этот отчёт отправляет Apple, и в нём нет сведений ни о вас, ни о
-      вашем устройстве.
+      установке. Этот отчёт отправляет Apple, и по нему нельзя определить ни вас,
+      ни ваше устройство.
     </p>
 
     <h2>Данные Google и Apple при входе</h2>
@@ -846,7 +872,7 @@
 
     <h2>Сколько храним</h2>
     <p>
-      Данные живут ровно столько, сколько существует аккаунт. Удалите его — и из
+      Данные, которые храним мы, живут ровно столько, сколько существует аккаунт. Удалите его — и из
       нашей базы вместе с ним удалится всё связанное: ваша занятость (в том числе
       часы, импортированные из календарей), записи о том, какие репетиции
       добавлены в календарь вашего телефона, ваши уведомления, отметки о просмотре
@@ -882,7 +908,10 @@
       Ещё в двух местах данные ненадолго переживают удаление. Neon хранит историю
       изменений базы до 7 дней, чтобы базу можно было восстановить после сбоя;
       удалённые данные исчезают из неё по истечении этого срока. Журналы хостинга
-      Vercel хранятся около часа.
+      Vercel хранятся около часа. То, что Meta получила через свой SDK, с вашим
+      аккаунтом не связано: вместе с аккаунтом оно не удаляется, а по условиям
+      Meta может храниться до двух лет. Передачу прекращает только удаление
+      приложения.
     </p>
 
     <h2>Ваши права</h2>
@@ -893,6 +922,7 @@
       <li><strong>Прекратить импорт календаря</strong> — Профиль → Синхронизация.</li>
       <li><strong>Удалить занятость, полученную из календарей</strong> — Профиль → Синхронизация → «Удалить импортированную занятость».</li>
       <li><strong>Отключить уведомления</strong> — Профиль → Уведомления или настройки телефона.</li>
+      <li><strong>Прекратить передачу сведений в Meta</strong> — удалите приложение с устройства (подробнее — в разделе «Meta и учёт установок»).</li>
       <li><strong>Получить копию данных</strong> — напишите нам, и мы её пришлём.</li>
     </ul>
 
@@ -935,10 +965,12 @@
       personas se unen con ellas (se describen más abajo). No vendemos tus datos
       y la aplicación no muestra anuncios. Desde la versión 1.0.3, la aplicación
       incluye el SDK de Meta, que comunica a Meta que la aplicación se ha
-      instalado y se ha abierto, para que podamos medir nuestros propios anuncios
-      en Facebook e Instagram. No se usa si el país de tu cuenta del App Store
-      pertenece a la UE o al EEE, o es el Reino Unido, Suiza o Rusia. Lo que
-      envía se explica más abajo, en «Meta y la medición de instalaciones».
+      instalado y se ha abierto, para que podamos medir los resultados de nuestros
+      propios anuncios en Facebook e Instagram. Meta también usa lo que recibe
+      para sus propios fines. El SDK no se usa si el país de tu cuenta de Apple
+      pertenece a la Unión Europea o al Espacio Económico Europeo, o es el Reino
+      Unido, Suiza o Rusia. Lo que envía el SDK y lo que Meta hace con ello se
+      explican más abajo, en «Meta y la medición de instalaciones».
     </p>
 
     <h2>Quién es responsable</h2>
@@ -1084,7 +1116,7 @@
     </p>
     <p>
       Solo la persona que gestiona Rehearsly ve estas estadísticas. No se
-      comparten con terceros, y nada de ellas llega a Meta.
+      comparten con ningún tercero, tampoco con Meta.
     </p>
 
     <h3>Sobre la importación de calendario</h3>
@@ -1130,23 +1162,23 @@
     </p>
 
     <h2>Quién más procesa tus datos</h2>
-    <p>Usamos unos pocos proveedores, cada uno solo para su cometido. Meta, al final de la lista, es un caso distinto:</p>
+    <p>Usamos unos pocos proveedores, cada uno solo para su cometido. Meta, al final de la lista, es un caso aparte:</p>
     <ul id="processors-es">
       <li><strong>Neon</strong> — alojamiento de la base de datos (Estados Unidos)</li>
       <li><strong>Vercel</strong> — alojamiento del servidor</li>
       <li><strong>Resend</strong> — envío de los correos con códigos para el registro, el restablecimiento de la contraseña y el cambio de dirección, y de los avisos de cambios sustanciales en esta política; recibe tu dirección de correo y el texto del mensaje (UE, Irlanda)</li>
       <li><strong>Expo Push Service</strong> y, a través de él, APNs de Apple — envío de notificaciones</li>
       <li><strong>Google</strong> y <strong>Apple</strong> — solo si inicias sesión con ellos</li>
-      <li><strong>Meta</strong> (Meta Platforms, Inc., Estados Unidos) — no es un proveedor como los demás: recibe lo que se describe más abajo, en «Meta y la medición de instalaciones», y lo usa también para sus propios fines</li>
+      <li><strong>Meta</strong> (Meta Platforms, Inc., Estados Unidos) — a diferencia de los demás, no trabaja solo para nosotros: recibe lo que se describe más abajo, en «Meta y la medición de instalaciones», elabora para nosotros los informes sobre nuestros anuncios y, además, usa lo que recibe para sus propios fines</li>
     </ul>
-    <p>Confirmamos que cada proveedor al que enviamos tus datos, salvo Meta, les da una protección igual o equivalente a la que se describe en esta política, y solo los usa para prestarnos su servicio. Meta trata lo que recibe conforme a sus propias condiciones y a su política de privacidad, como se explica más abajo.</p>
+    <p>Confirmamos que, con la excepción de Meta, cada uno de estos proveedores que recibe tus datos de nosotros los protege al menos tan bien como promete esta política, y solo los usa para prestarnos su servicio. Meta trata lo que recibe conforme a sus propias condiciones y a su política de privacidad, como se explica más abajo.</p>
     <p>No compartimos tus datos con ninguna otra empresa y nunca los vendemos.</p>
 
     <h2 id="meta-es">Meta y la medición de instalaciones</h2>
     <p>
-      Anunciamos Rehearsly en Facebook e Instagram. Para saber si esos anuncios
+      Hacemos publicidad de Rehearsly en Facebook e Instagram. Para saber si esos anuncios
       consiguen instalaciones, la aplicación incluye, desde la versión 1.0.3, el
-      SDK de Meta (Facebook SDK para iOS). Lo usamos para una sola cosa: comunica
+      SDK de Meta (SDK de Facebook para iOS). Lo usamos para una sola cosa: comunicar
       a Meta que la aplicación se ha instalado y se ha abierto. La aplicación no
       muestra anuncios y no vendemos tus datos.
     </p>
@@ -1155,9 +1187,9 @@
     <ul id="meta-sent-es">
       <li>Que la aplicación se ha instalado, y cuándo se abre y se cierra, con la duración de cada sesión</li>
       <li>Un identificador aleatorio que el SDK crea en tu dispositivo para esta instalación de la aplicación. No es el identificador de publicidad del dispositivo y no está vinculado a tu cuenta de Rehearsly</li>
-      <li>Datos técnicos del dispositivo y de la aplicación: modelo del dispositivo, versión de iOS, versión e identificador de la aplicación, idioma y región, zona horaria, operador móvil, tamaño de la pantalla y número de núcleos del procesador</li>
+      <li>Datos técnicos del dispositivo y de la aplicación: modelo del dispositivo, versión de iOS, versión e identificador de la aplicación, idioma y región, zona horaria, operador móvil, tamaño y densidad de píxeles de la pantalla y número de núcleos del procesador</li>
       <li>Tu dirección IP, como en cualquier petición enviada por internet</li>
-      <li>Registros técnicos del propio SDK: que se ha iniciado, qué componentes suyos incluye la aplicación, qué ajustes suyos están activados y si la aplicación tiene permitida la actualización en segundo plano</li>
+      <li>Registros técnicos del propio SDK: que se ha iniciado, qué componentes del SDK incluye la aplicación, cuáles de sus ajustes están activados y si la aplicación tiene permitida la actualización en segundo plano</li>
     </ul>
     <p>
       Además, el SDK descarga de Meta su configuración para Rehearsly; esas
@@ -1168,59 +1200,65 @@
     <ul id="meta-not-sent-es">
       <li>Tu nombre, tu dirección de correo ni tu número de teléfono</li>
       <li>El identificador de tu cuenta de Rehearsly ni nada de tu inicio de sesión con Google o Apple</li>
-      <li>Tus proyectos, ensayos, disponibilidad o calendario, ni ninguna otra cosa que escribas o veas en la aplicación</li>
-      <li>El identificador de publicidad del dispositivo (IDFA): el SDK está configurado para no recopilarlo y la aplicación no pide permiso para rastrearte; sin ese permiso, iOS solo devuelve ceros</li>
+      <li>Tus proyectos, ensayos, disponibilidad ni calendario, ni ninguna otra cosa que escribas o veas en la aplicación</li>
+      <li>El identificador de publicidad del dispositivo (IDFA): el SDK está configurado para no recopilarlo y la aplicación no pide permiso para rastrearte; sin ese permiso, iOS solo entrega ceros en su lugar</li>
     </ul>
 
     <h3>Dónde no se usa el SDK</h3>
     <p>
-      Lo que cuenta es el país o la región de tu cuenta del App Store, no el lugar
-      donde te encuentras. El SDK no se inicia y no envía nada a Meta en estos
+      Lo que importa es el país o la región de tu cuenta de Apple, no el lugar
+      donde te encuentras. El SDK no se inicia ni envía nada a Meta en estos
       casos:
     </p>
     <ul id="meta-closed-es">
-      <li>Los países de la Unión Europea, Islandia, Liechtenstein, Noruega, el Reino Unido y Suiza: allí las normas exigen tu consentimiento para guardar en tu dispositivo un identificador con el que medir anuncios, y Rehearsly no lo solicita</li>
+      <li>Los países de la Unión Europea, Islandia, Liechtenstein, Noruega, el Reino Unido y Suiza: allí las normas solo permiten guardar en tu dispositivo un identificador con el que medir anuncios si antes se te da a elegir, y Rehearsly no ofrece esa opción</li>
       <li>Rusia: Meta no muestra anuncios allí</li>
-      <li>País desconocido: si iOS no indica a la aplicación el país de la cuenta del App Store, el SDK no se inicia en ese arranque de la aplicación</li>
+      <li>País desconocido: si iOS no indica a la aplicación el país de tu cuenta de Apple, el SDK no se inicia en ese arranque de la aplicación</li>
     </ul>
 
     <h3>Cómo usa Meta estos datos</h3>
     <p>
-      El destinatario es Meta Platforms, Inc. (Estados Unidos). Meta no es uno de
-      los proveedores de la lista anterior, que trabajan solo para nosotros.
-      Elabora los informes sobre nuestros anuncios siguiendo nuestras
-      instrucciones, pero además usa lo que recibe para sus propios fines,
-      conforme a sus
+      El destinatario es Meta Platforms, Inc. (Estados Unidos), que trata lo que
+      recibe conforme a sus
       <a href="https://www.facebook.com/legal/terms/businesstools">Condiciones de las herramientas para empresas</a> y a su
-      <a href="https://www.facebook.com/privacy/policy/">Política de privacidad</a>: para medir,
-      segmentar y mostrar anuncios, personalizar lo que muestra a las personas, y
-      proteger y mejorar sus productos. Para ello, Meta puede asociar lo que
-      recibe con una persona que use Facebook o Instagram. Según sus condiciones,
-      puede conservar estos datos hasta dos años. En los informes de Meta solo
+      <a href="https://www.facebook.com/privacy/policy/">Política de privacidad</a>. A diferencia de
+      nuestros demás proveedores, Meta no trabaja solo para nosotros. Elabora
+      para nosotros los informes sobre nuestros anuncios, pero además usa lo que
+      recibe para sus propios fines: medir, segmentar y mostrar anuncios,
+      personalizar lo que muestra a las personas, y proteger y mejorar sus
+      productos. Sus condiciones le permiten asociar lo que recibe con personas
+      que usan Facebook, Instagram u otros productos de Meta. Según esas mismas
+      condiciones, Meta puede conservar estos datos hasta dos años. La aplicación
+      no pide permiso para rastrearte. Por eso, en iOS 17 o posterior, el SDK
+      comunica a Meta, junto con los eventos de la aplicación que envía, que no
+      se ha permitido el rastreo. Sobre los datos enviados sin ese permiso, la
+      documentación de Meta solo dice que Meta puede restringir el uso que hace
+      de ellos; nosotros no podemos comprobar qué hace con ellos. En los informes de Meta solo
       vemos totales, como el número de instalaciones, no quién instaló la
       aplicación.
     </p>
 
-    <h3>Cómo detenerlo</h3>
+    <h3>Cómo detener el envío</h3>
     <p>
       La aplicación no tiene ningún interruptor para esto. Si eliminas la
       aplicación de tu dispositivo, el envío se detiene: ya no se manda nada más.
       Eliminar tu cuenta de Rehearsly no lo detiene, porque el SDK funciona tanto
       si has iniciado sesión como si no. No podemos consultar ni borrar lo que
       Meta ya ha recibido: el identificador no está vinculado a tu cuenta y no lo
-      conocemos. Para oponerte al uso de estos datos en la segmentación de
-      anuncios, las condiciones de Meta remiten a
-      <a href="https://www.aboutads.info/choices">aboutads.info/choices</a> y a
-      <a href="https://www.youronlinechoices.eu/">youronlinechoices.eu</a>.
+      conocemos. Si usas Facebook o Instagram, en las preferencias de anuncios
+      del Centro de cuentas de Meta puedes elegir si Meta usa la información que
+      recibe de otras empresas y de sus aplicaciones para mostrarte anuncios. Esa
+      elección no impide que el SDK envíe lo que se indica en «Qué recibe Meta».
     </p>
 
     <h3>El informe de instalación de Apple</h3>
     <p>
-      Aparte de esto, y en todos los países, la aplicación indica a iOS una sola
+      Al margen del SDK de Meta, y en todos los países, incluidos aquellos en los
+      que el SDK no se usa, la aplicación indica a iOS una sola
       vez que se ha instalado y abierto (SKAdNetwork, de Apple). Si la
       instalación se produjo tras uno de nuestros anuncios, Apple comunica a Meta
       que el anuncio consiguió una instalación. Ese informe lo envía Apple y no
-      permite identificarte a ti ni a tu dispositivo.
+      permite identificarte ni identificar tu dispositivo.
     </p>
 
     <h2>Datos de Google y Apple al iniciar sesión</h2>
@@ -1312,7 +1350,7 @@
 
     <h2>Cuánto tiempo conservamos tus datos</h2>
     <p>
-      Tus datos existen mientras exista tu cuenta. Al eliminarla desaparece de
+      Los datos que guardamos sobre ti se conservan mientras exista tu cuenta. Al eliminarla desaparece de
       nuestra base de datos todo lo asociado: disponibilidad, horas importadas de tus
       calendarios, registro de los ensayos añadidos al calendario de tu teléfono,
       tus notificaciones, marcas de visto, registros de inicio de sesión, tokens de
@@ -1352,6 +1390,12 @@
       datos eliminados desaparecen de él al acabar ese plazo. Los registros de
       alojamiento de Vercel se conservan alrededor de una hora.
     </p>
+    <p>
+      Lo que Meta ha recibido a través de su SDK no está vinculado a tu cuenta:
+      eliminarla no lo borra y, según sus condiciones, Meta puede conservarlo
+      hasta dos años. Solo si eliminas la aplicación se detiene el envío de datos
+      a Meta.
+    </p>
 
     <h2>Tus derechos</h2>
     <ul>
@@ -1361,6 +1405,7 @@
       <li><strong>Detener la importación de calendario</strong> — Perfil → Sincronización.</li>
       <li><strong>Eliminar las horas importadas de tus calendarios</strong> — Perfil → Sincronización → «Eliminar horas importadas».</li>
       <li><strong>Desactivar las notificaciones</strong> — Perfil → Notificaciones, o la configuración del teléfono.</li>
+      <li><strong>Detener el envío a Meta</strong> — elimina la aplicación de tu dispositivo (véase «Meta y la medición de instalaciones»).</li>
       <li><strong>Obtener una copia de tus datos</strong> — escríbenos y te la enviaremos.</li>
     </ul>
 
@@ -1403,10 +1448,12 @@
       darüber beitreten (siehe unten). Wir verkaufen deine Daten nicht, und die
       App zeigt keine Werbung. Ab Version 1.0.3 enthält die App das SDK von Meta:
       Es meldet Meta, dass die App installiert und geöffnet wurde, damit wir
-      unsere eigenen Anzeigen auf Facebook und Instagram messen können. Es wird
-      nicht genutzt, wenn das Land deines App-Store-Accounts zur EU oder zum EWR
-      gehört oder das Vereinigte Königreich, die Schweiz oder Russland ist. Was
-      es sendet, steht unten unter „Meta und die Messung von Installationen“.
+      die Wirkung unserer eigenen Anzeigen auf Facebook und Instagram messen
+      können. Meta nutzt diese Angaben auch für eigene Zwecke. Das SDK wird
+      nicht genutzt, wenn das Land oder die Region deines Apple Accounts zur EU
+      oder zum EWR gehört oder das Vereinigte Königreich, die Schweiz oder
+      Russland ist. Einzelheiten stehen unten unter „Meta und die Messung von
+      Installationen“.
     </p>
 
     <h2>Wer verantwortlich ist</h2>
@@ -1439,7 +1486,7 @@
           <td>Wenn du einen Code anforderst</td>
         </tr>
         <tr>
-          <td>Kennung und E-Mail deines Google- oder Apple-Kontos</td>
+          <td>Kennung und E-Mail deines Google-Kontos oder Apple Accounts</td>
           <td>Anmeldung über diesen Anbieter</td>
           <td>Nur wenn du ihn nutzt</td>
         </tr>
@@ -1551,7 +1598,7 @@
     </p>
     <p>
       Diese Statistiken sieht nur die Person, die Rehearsly betreibt. Sie werden
-      nicht an Dritte weitergegeben, und nichts davon geht an Meta.
+      nicht an Dritte weitergegeben, auch nicht an Meta.
     </p>
 
     <h3>Zum Kalenderimport</h3>
@@ -1587,7 +1634,7 @@
       <li>Standortdaten deines Geräts</li>
       <li>Kontakte oder Adressbuch</li>
       <li>Fotos, Kamera oder Mikrofon – die App hat keinen Zugriff darauf</li>
-      <li>Die Werbe-ID des Geräts (IDFA) – die App fragt nicht nach der Erlaubnis zum Tracking</li>
+      <li>Werbe-ID des Geräts (IDFA) – die App fragt nicht nach der Erlaubnis zum Tracking</li>
       <li>Zahlungsdaten – Rehearsly nimmt keine Zahlungen entgegen, siehe unten</li>
     </ul>
 
@@ -1598,22 +1645,22 @@
     </p>
 
     <h2>Wer sonst deine Daten verarbeitet</h2>
-    <p>Wir nutzen wenige Dienste, jeden nur für seinen Zweck. Meta, der letzte Eintrag der Liste, ist ein Sonderfall:</p>
+    <p>Wir nutzen wenige Dienste, jeden nur für seinen Zweck. Meta, der letzte Eintrag in der Liste, ist ein Sonderfall:</p>
     <ul id="processors-de">
       <li><strong>Neon</strong> – Datenbank-Hosting (USA)</li>
       <li><strong>Vercel</strong> – Server-Hosting</li>
       <li><strong>Resend</strong> – Versand unserer E-Mails: Codes für Registrierung, Passwort-Zurücksetzen und Adressänderung sowie Hinweise auf wesentliche Änderungen dieser Erklärung; erhält deine E-Mail-Adresse und den Text der Nachricht (EU, Irland)</li>
       <li><strong>Expo Push Service</strong> und darüber Apples APNs – Zustellung von Mitteilungen</li>
       <li><strong>Google</strong> und <strong>Apple</strong> – nur wenn du deren Anmeldung wählst</li>
-      <li><strong>Meta</strong> (Meta Platforms, Inc., USA) – kein Dienstleister wie die anderen: erhält, was unten unter „Meta und die Messung von Installationen“ beschrieben ist, und nutzt es auch für eigene Zwecke</li>
+      <li><strong>Meta</strong> (Meta Platforms, Inc., USA) – anders als die übrigen nicht nur für uns tätig: erhält, was unten unter „Meta und die Messung von Installationen“ beschrieben ist, erstellt für uns die Berichte über unsere Anzeigen und nutzt das Erhaltene auch für eigene Zwecke</li>
     </ul>
-    <p>Wir bestätigen: Jeder dieser Dienste außer Meta, der deine Daten von uns erhält, schützt sie mindestens so gut, wie es diese Erklärung zusagt, und nutzt sie nur, um seine Leistung für uns zu erbringen. Meta verarbeitet das Erhaltene nach seinen eigenen Bedingungen und seiner Datenschutzrichtlinie, wie unten beschrieben.</p>
+    <p>Für jeden dieser Dienste außer Meta bestätigen wir: Erhält er deine Daten von uns, schützt er sie mindestens so gut, wie es diese Erklärung zusagt, und nutzt sie nur, um seine Leistung für uns zu erbringen. Meta verarbeitet, was es erhält, nach seinen eigenen Bedingungen und seiner Datenschutzrichtlinie, wie unten beschrieben.</p>
     <p>An kein anderes Unternehmen geben wir deine Daten weiter, und verkauft werden sie nie.</p>
 
     <h2 id="meta-de">Meta und die Messung von Installationen</h2>
     <p>
-      Wir werben für Rehearsly auf Facebook und Instagram. Um zu sehen, ob diese
-      Anzeigen zu Installationen führen, enthält die App ab Version 1.0.3 das SDK
+      Wir schalten Anzeigen für Rehearsly auf Facebook und Instagram. Um zu sehen, ob
+      sie zu Installationen führen, enthält die App ab Version 1.0.3 das SDK
       von Meta (Facebook SDK für iOS). Wir nutzen es für genau einen Zweck: Es
       meldet Meta, dass die App installiert und geöffnet wurde. Die App selbst
       zeigt keine Werbung, und wir verkaufen deine Daten nicht.
@@ -1623,12 +1670,12 @@
     <ul id="meta-sent-de">
       <li>Dass die App installiert wurde und wann sie geöffnet und geschlossen wird, samt der Dauer jeder Sitzung</li>
       <li>Eine zufällige Kennung, die das SDK auf deinem Gerät für diese Installation der App erzeugt. Sie ist nicht die Werbe-ID des Geräts und nicht mit deinem Rehearsly-Konto verknüpft</li>
-      <li>Technische Angaben zu Gerät und App: Gerätemodell, iOS-Version, Version und Kennung der App, Sprache und Region, Zeitzone, Mobilfunkanbieter, Bildschirmgröße und Anzahl der Prozessorkerne</li>
+      <li>Technische Angaben zu Gerät und App: Gerätemodell, iOS-Version, Version und Kennung der App, Sprache und Region, Zeitzone, Mobilfunkanbieter, Bildschirmgröße, Pixeldichte und Anzahl der Prozessorkerne</li>
       <li>Deine IP-Adresse, wie bei jeder Anfrage über das Internet</li>
-      <li>Technische Einträge des SDK selbst: dass es gestartet wurde, welche seiner Bestandteile die App enthält, welche seiner Einstellungen aktiv sind und ob die Hintergrundaktualisierung für die App erlaubt ist</li>
+      <li>Technische Meldungen des SDK über sich selbst: dass es gestartet wurde, welche seiner Bestandteile die App enthält, welche seiner Einstellungen aktiv sind und ob die Hintergrundaktualisierung für die App erlaubt ist</li>
     </ul>
     <p>
-      Außerdem lädt das SDK seine Einstellungen für Rehearsly von Meta; auch diese
+      Außerdem ruft das SDK seine Einstellungen für Rehearsly bei Meta ab; auch diese
       Anfragen gehen von deinem Gerät an Meta.
     </p>
 
@@ -1636,55 +1683,64 @@
     <ul id="meta-not-sent-de">
       <li>Deinen Namen, deine E-Mail-Adresse oder deine Telefonnummer</li>
       <li>Die Kennung deines Rehearsly-Kontos oder irgendetwas aus deiner Anmeldung mit Google oder Apple</li>
-      <li>Deine Projekte, Proben, Verfügbarkeit oder Kalender oder sonst etwas, das du in der App eingibst oder siehst</li>
-      <li>Die Werbe-ID des Geräts (IDFA): Das SDK ist so eingestellt, dass es sie nicht erhebt, und die App fragt nicht nach der Erlaubnis zum Tracking – ohne diese Erlaubnis gibt iOS nur Nullen zurück</li>
+      <li>Deine Projekte, Proben, Verfügbarkeit, Kalender oder sonst etwas, das du in der App eingibst oder siehst</li>
+      <li>Die Werbe-ID des Geräts (IDFA): Das SDK ist so eingestellt, dass es sie nicht erhebt, und die App fragt nicht nach der Erlaubnis zum Tracking – ohne diese Erlaubnis liefert iOS statt der Werbe-ID nur Nullen</li>
     </ul>
 
     <h3>Wo das SDK nicht genutzt wird</h3>
     <p>
-      Maßgeblich ist das Land oder die Region deines App-Store-Accounts, nicht
+      Maßgeblich ist das Land oder die Region deines Apple Accounts – danach
+      richtet sich auch, welchen App Store du nutzt –, nicht
       dein Aufenthaltsort. In diesen Fällen wird das SDK nicht gestartet und
       sendet nichts an Meta:
     </p>
     <ul id="meta-closed-de">
-      <li>Die Länder der Europäischen Union, Island, Liechtenstein, Norwegen, das Vereinigte Königreich und die Schweiz: Dort darf eine Kennung zur Messung von Werbung nur mit deiner Einwilligung auf deinem Gerät gespeichert werden, und Rehearsly holt keine ein</li>
+      <li>Die Länder der Europäischen Union, Island, Liechtenstein, Norwegen, das Vereinigte Königreich und die Schweiz: Dort darf eine Kennung zur Messung von Werbung nur dann auf deinem Gerät gespeichert werden, wenn du vorher eine Wahl bekommst, und Rehearsly bietet keine an</li>
       <li>Russland: Meta zeigt dort keine Werbung</li>
-      <li>Land unbekannt: Teilt iOS der App das Land des App-Store-Accounts nicht mit, bleibt das SDK bei diesem Start der App aus</li>
+      <li>Land unbekannt: Teilt iOS der App das Land deines Apple Accounts nicht mit, bleibt das SDK bei diesem Start der App aus</li>
     </ul>
 
     <h3>Wie Meta die Daten nutzt</h3>
     <p>
-      Empfänger ist Meta Platforms, Inc. (USA). Meta gehört nicht zu den Diensten
-      in der Liste oben, die nur für uns arbeiten. Die Berichte über unsere
-      Anzeigen erstellt Meta in unserem Auftrag; darüber hinaus nutzt Meta das
-      Erhaltene für eigene Zwecke, nach seinen
-      <a href="https://www.facebook.com/legal/terms/businesstools">Nutzungsbedingungen für Business-Tools</a> und seiner
-      <a href="https://www.facebook.com/privacy/policy/">Datenschutzrichtlinie</a>: um Werbung zu
-      messen, auszurichten und auszuspielen, um zu personalisieren, was Menschen
-      angezeigt wird, und um seine Produkte zu schützen und zu verbessern. Dafür
-      kann Meta das Erhaltene einer Person zuordnen, die Facebook oder Instagram
-      nutzt. Nach seinen Bedingungen darf Meta diese Daten bis zu zwei Jahre
-      aufbewahren. In Metas Berichten sehen wir nur Summen, etwa die Zahl der
+      Empfänger ist Meta Platforms, Inc. (USA). Anders als unsere übrigen
+      Dienstleister arbeitet Meta nicht nur für uns. Die Berichte über unsere
+      Anzeigen erstellt Meta in unserem Auftrag. Für alles, was Meta erhält,
+      gelten seine
+      <a href="https://www.facebook.com/legal/terms/businesstools">Nutzungsbedingungen für Business-Tools</a> und seine
+      <a href="https://www.facebook.com/privacy/policy/">Datenschutzrichtlinie</a>. Meta nutzt das
+      Erhaltene auch für eigene Zwecke: um Werbung zu messen, auszurichten und
+      auszuspielen, um zu personalisieren, was Menschen angezeigt wird, und um
+      seine Produkte zu schützen und zu verbessern. Nach seinen Bedingungen darf
+      Meta das Erhaltene Personen zuordnen, die Facebook, Instagram oder andere
+      Meta-Produkte nutzen. Nach denselben Bedingungen darf Meta diese Daten bis
+      zu zwei Jahre aufbewahren. Die App fragt nicht nach der Erlaubnis zum
+      Tracking. Ab iOS 17 meldet das SDK Meta deshalb mit den App-Ereignissen,
+      die es sendet, dass Tracking nicht erlaubt ist. Für Daten, die ohne diese
+      Erlaubnis gesendet werden, sagt Metas Dokumentation nur, dass Meta ihre
+      Nutzung möglicherweise einschränkt; was Meta tatsächlich damit tut, können
+      wir nicht überprüfen. In Metas Berichten sehen wir nur Gesamtzahlen, etwa die Zahl der
       Installationen – nicht, wer die App installiert hat.
     </p>
 
-    <h3>Wie du das beendest</h3>
+    <h3>Wie du die Übermittlung beendest</h3>
     <p>
       Die App hat dafür keinen Schalter. Wenn du die App von deinem Gerät löschst,
       endet die Übermittlung: Danach wird nichts mehr gesendet. Das Löschen deines
       Rehearsly-Kontos beendet sie nicht, denn das SDK arbeitet unabhängig davon,
       ob du angemeldet bist. Was Meta bereits erhalten hat, können wir weder
       einsehen noch löschen: Die Kennung ist nicht mit deinem Konto verknüpft, und
-      wir kennen sie nicht. Für den Widerspruch gegen die Nutzung solcher Daten
-      zur Ausrichtung von Werbung verweisen Metas Bedingungen auf
-      <a href="https://www.aboutads.info/choices">aboutads.info/choices</a> und
-      <a href="https://www.youronlinechoices.eu/">youronlinechoices.eu</a>.
+      wir kennen sie nicht. Wenn du Facebook oder Instagram nutzt, kannst du in
+      Metas Kontenübersicht unter „Werbepräferenzen“ festlegen, ob Meta
+      Informationen von Partnern – etwa aus Apps – verwendet, um dir Werbung zu
+      zeigen. Diese Einstellung ändert nichts daran, dass das SDK sendet, was
+      oben unter „Was Meta erhält“ steht.
     </p>
 
     <h3>Apples Installationsbericht</h3>
     <p>
-      Unabhängig davon – und in jedem Land – teilt die App iOS einmal mit, dass
-      sie installiert und geöffnet wurde (Apples SKAdNetwork). Ging der
+      Unabhängig vom SDK von Meta teilt die App iOS einmal mit, dass
+      sie installiert und geöffnet wurde (Apples SKAdNetwork) – in jedem Land,
+      auch dort, wo das SDK nicht genutzt wird. Ging der
       Installation eine unserer Anzeigen voraus, meldet Apple an Meta, dass die
       Anzeige zu einer Installation geführt hat. Dieser Bericht kommt von Apple
       und lässt keinen Rückschluss auf dich oder dein Gerät zu.
@@ -1777,7 +1833,7 @@
 
     <h2>Wie lange wir sie speichern</h2>
     <p>
-      Deine Daten speichern wir, solange dein Konto besteht. Löschst du es,
+      Was wir selbst von dir speichern, behalten wir, solange dein Konto besteht. Löschst du es,
       verschwindet alles Zugehörige aus unserer Datenbank: Verfügbarkeit, aus
       Kalendern importierte belegte Zeiten, der Vermerk, welche Proben in den
       Kalender auf deinem iPhone eingetragen wurden, deine Mitteilungen,
@@ -1816,6 +1872,12 @@
       Daten auch daraus. Die Hosting-Protokolle von Vercel werden etwa eine Stunde
       gespeichert.
     </p>
+    <p>
+      Was Meta über sein SDK erhalten hat, ist nicht mit deinem Konto verknüpft:
+      Es bleibt bei Meta, auch wenn du dein Konto löschst, und nach seinen
+      Bedingungen darf Meta es bis zu zwei Jahre aufbewahren. Die Übermittlung
+      endet nur, wenn du die App löschst.
+    </p>
 
     <h2>Deine Rechte</h2>
     <ul>
@@ -1825,6 +1887,7 @@
       <li><strong>Kalenderimport beenden</strong> – Profil → Kalender-Sync.</li>
       <li><strong>Aus Kalendern importierte Zeiten löschen</strong> – Profil → Kalender-Sync → „Alle importierten Zeiten löschen“.</li>
       <li><strong>Mitteilungen abschalten</strong> – Profil → Mitteilungen oder die Geräteeinstellungen.</li>
+      <li><strong>Übermittlung an Meta beenden</strong> – lösche die App von deinem Gerät, siehe „Meta und die Messung von Installationen“.</li>
       <li><strong>Kopie deiner Daten erhalten</strong> – schreib uns, wir senden sie zu.</li>
     </ul>
 

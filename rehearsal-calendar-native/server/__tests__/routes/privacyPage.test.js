@@ -87,7 +87,7 @@ const COPY = {
     priceAllowed: ['busy and free periods'],
   },
   ru: {
-    processors: /защищают их не хуже, чем обещает эта политика/,
+    processors: /защищает их не хуже, чем обещает эта политика/,
     signIns: /время последнего входа/i,
     inbox: /Уведомления, отправленные вам[^.]*на экране «Уведомления»/,
     seen: /просмотрен/i,
@@ -103,7 +103,7 @@ const COPY = {
     priceAllowed: [],
   },
   es: {
-    processors: /protección igual o equivalente/,
+    processors: /los protege al menos tan bien como promete esta política/,
     signIns: /hora de tu último inicio de sesión/i,
     inbox: /notificaciones[^.]*bandeja de entrada/i,
     seen: /marcad[oa]s? como vist[oa]s?/i,
@@ -148,7 +148,7 @@ const STATISTICS = {
     purpose: /also use some of the data listed above for statistics, both overall and for each account, on our own admin page/,
     shows: /how people come to Rehearsly[^.]*first steps[^.]*projects are doing[^.]*notifications and email codes reach people[^.]*how often people use the app and which versions of it are still in use/,
     onlyForThem: /Two of these records are collected only for the statistics: the days you use the app with its version, and the invitation counts \(no IP addresses, not linked to anyone\)/,
-    onlyOperator: /Only the person who runs Rehearsly sees these statistics/, noThirdParty: /not shared with third parties, and nothing from them goes to Meta/,
+    onlyOperator: /Only the person who runs Rehearsly sees these statistics/, noThirdParty: /not shared with any third party, Meta included/,
     reads: [/finished or skipped the app’s introduction/, /including which ones you created and which you have marked as seen/,
       /whether you have used calendar sync/, /the notifications in your in-app inbox/, /the days you have used the app with its version/,
       /for each project, the counts of how often its invitation is opened and how many people join through it/],
@@ -160,7 +160,7 @@ const STATISTICS = {
     purpose: /Часть перечисленных выше данных мы используем и для статистики в нашей собственной панели администратора/,
     shows: /как люди приходят в Rehearsly[^.]*первые шаги[^.]*как живут проекты[^.]*доходят ли до людей уведомления и письма с кодами[^.]*как часто пользуются приложением и какие его версии ещё в ходу/,
     onlyForThem: /Только для неё мы собираем две вещи: дни, когда вы пользуетесь приложением, с его версией, а также счётчики приглашений \(без IP-адресов и без связи с человеком\)/,
-    onlyOperator: /Эту статистику видит только тот, кто отвечает за Rehearsly/, noThirdParty: /Третьим лицам она не передаётся, и в Meta из неё ничего не попадает/,
+    onlyOperator: /Эту статистику видит только тот, кто отвечает за Rehearsly/, noThirdParty: /Третьим лицам, в том числе Meta, она не передаётся/,
     reads: [/Статистика строится как в целом, так и по каждому аккаунту/, /прошли или пропустили знакомство с приложением/,
       /какие из них создали вы и какие отметили как просмотренные/, /пользовались ли вы синхронизацией календаря/,
       /дни, когда вы пользовались приложением, и его версию/, /по каждому проекту — счётчики открытий его приглашения и присоединений по нему/],
@@ -172,7 +172,7 @@ const STATISTICS = {
     purpose: /también se usan para elaborar estadísticas en nuestro propio panel de administración, tanto en conjunto como para cada cuenta/,
     shows: /cómo llegan las personas a Rehearsly[^.]*primeros pasos[^.]*cómo marchan los proyectos[^.]*con qué frecuencia se usa la aplicación y qué versiones siguen en uso/,
     onlyForThem: /Solo para ellas se recopilan dos cosas: los días en que usas la aplicación, con su versión, y los recuentos de las invitaciones \(sin direcciones IP y sin vínculo con ninguna persona\)/,
-    onlyOperator: /Solo la persona que gestiona Rehearsly ve estas estadísticas/, noThirdParty: /No se comparten con terceros, y nada de ellas llega a Meta/,
+    onlyOperator: /Solo la persona que gestiona Rehearsly ve estas estadísticas/, noThirdParty: /No se comparten con ningún tercero, tampoco con Meta/,
     reads: [/si has completado u omitido la introducción de la aplicación/, /cuáles has creado tú y cuáles has marcado como vistos/,
       /si has usado la sincronización de calendario/, /llegan a sus destinatarios/, /los días en que has usado la aplicación y su versión/,
       /de cada proyecto, cuántas veces se ha abierto su invitación y cuántas personas se han unido con ella/],
@@ -184,7 +184,7 @@ const STATISTICS = {
     purpose: /nutzen wir auch für Statistiken in unserem eigenen Admin-Bereich, sowohl insgesamt als auch für jedes einzelne Konto/,
     shows: /wie Menschen zu Rehearsly kommen[^.]*ersten Schritte[^.]*wie es den Projekten geht[^.]*ob Mitteilungen und E-Mail-Codes ankommen[^.]*wie oft die App genutzt wird und welche Versionen noch im Einsatz sind/,
     onlyForThem: /Nur dafür erheben wir zwei Dinge: an welchen Tagen du die App nutzt, samt App-Version, und die Zählungen der Einladungen \(ohne IP-Adressen und ohne Verbindung zu einer Person\)/,
-    onlyOperator: /Diese Statistiken sieht nur die Person, die Rehearsly betreibt/, noThirdParty: /nicht an Dritte weitergegeben, und nichts davon geht an Meta/,
+    onlyOperator: /Diese Statistiken sieht nur die Person, die Rehearsly betreibt/, noThirdParty: /nicht an Dritte weitergegeben, auch nicht an Meta/,
     reads: [/ob du die Einführung in die App abgeschlossen oder übersprungen hast/, /welche davon du angelegt und welche du als gesehen markiert hast/,
       /ob du die Kalendersynchronisation genutzt hast/, /an welchen Tagen du die App genutzt hast und mit welcher Version/,
       /für jedes Projekt, wie oft seine Einladung geöffnet wurde und wie viele darüber beigetreten sind/],
@@ -345,56 +345,92 @@ const ROWS = {
 const META = {
   en: { heading: 'Meta and install measurement',
     was: [/no analytics or tracking SDKs/, /no third-party analytics SDK/, /we do not use it for\s+advertising/, /No advertising identifiers, no analytics/],
-    lede: /We do not sell your data, and the app shows no ads\. From version 1\.0\.3 the app includes Meta’s SDK/,
+    lede: /We do not sell your data, and the app shows no ads\. Starting with version 1\.0\.3, the app includes Meta’s SDK[^.]*\. Meta also uses what it receives for its own purposes\./,
     notCollected: /No advertising identifier \(IDFA\): the app does not ask for permission to track you/,
     why: /To see whether those ads lead to installs/, noAds: /The app shows no ads, and we do not sell your data/,
-    sent: [/installed/, /random identifier that the SDK creates/, /device model, iOS version/, /IP address/, /SDK’s own technical records/],
+    sent: [/installed/, /random identifier that the SDK creates/, /device model, iOS version[^.]*screen size and pixel density, and the number of processor cores/, /IP address/, /SDK’s own technical records/],
     notSent: [/name, email address or phone number/, /account identifier[^.]*Google or Apple/, /projects, rehearsals, availability or calendar/, /IDFA[^.]*does not ask for permission to track you/],
-    closed: [/European Union, Iceland, Liechtenstein, Norway, the United Kingdom or Switzerland/, /Russia/, /unknown/i],
+    closed: [/An EU country, Iceland, Liechtenstein, Norway, the United Kingdom or Switzerland[^.]*unless you are first given a choice, and Rehearsly does not offer one/, /Russia/, /unknown/i],
     storefront: /country or region of your App Store account, not where you are/,
-    own: /also uses what it receives for its own purposes/, notProvider: /Meta is not one of the service providers listed above/,
+    own: /also uses what it receives for its own purposes/, notProvider: /Unlike the other companies we rely on, Meta does not work only for us\./,
+    link: /link what it receives to people who use Facebook, Instagram or other Meta products/,
     stop: [/The app has no switch for this/, /Deleting the app from your device stops it/, /Deleting your Rehearsly account does not/],
-    recipient: /not a service provider like the others/, exceptMeta: /receives your data from us, other than Meta,/,
-    signIn: /Meta receives none of it/, statistics: /nothing from them goes to Meta/ },
+    att: [/The app does not ask for permission to track you/, /on iOS 17 and later/, /the SDK marks the app events it sends to Meta as sent without that permission/, /says only that Meta may restrict its use of such data/, /we have no way to check what Meta actually does with it/],
+    attNot: [/Meta (does|will) not use/i, /Meta restricts/],
+    adChoice: [/Ad Preferences in Meta’s Accounts Center/, /That choice does not stop the SDK from sending what is listed above/],
+    right: /^Stop what the app sends to Meta — delete the app from your device/,
+    kept: /What Meta has received through its SDK is not tied to your account, so deleting your account does not delete it; under Meta’s terms, Meta may keep it for up to two years\. Only deleting the app stops the SDK from sending more\./,
+    ours: /The data we keep about you lives for as long as your account does/,
+    apple: /Separately from Meta’s SDK, and in every country — including those where the SDK is not used — the app tells iOS once/,
+    recipient: /unlike the others, it does not work only for us[^.]*prepares reports on our ads for us, and also uses that data for its own purposes/, exceptMeta: /We confirm that, with the exception of Meta, each of these providers that receives your data from us/,
+    wasSaid: [/not a service provider like the others/, /Meta is not one of the service providers listed above/, /a person who uses Facebook or Instagram/, /other than Meta,/],
+    signIn: /Meta receives none of it/, statistics: /not shared with any third party, Meta included/ },
   ru: { heading: 'Meta и учёт установок',
     was: [/нет SDK ни для аналитики, ни для отслеживания/, /сторонние SDK аналитики/, /не используем их для рекламы/, /SDK для аналитики и отслеживания — их в приложении нет/],
-    lede: /Мы не продаём ваши данные, и в приложении нет рекламы\. Начиная с версии 1\.0\.3 в приложении есть SDK компании Meta/,
+    lede: /Мы не продаём ваши данные, и в приложении нет рекламы\. Начиная с версии 1\.0\.3 в приложении есть SDK компании Meta[^.]*\. Meta использует полученное и в собственных целях\./,
     notCollected: /Рекламный идентификатор устройства \(IDFA\) — разрешения на отслеживание приложение не запрашивает/,
     why: /Чтобы понимать, приводит ли эта реклама к установкам/, noAds: /В самом приложении рекламы нет, и ваши данные мы не продаём/,
-    sent: [/установлено/, /Случайный идентификатор, который SDK создаёт/, /модель устройства, версия iOS/, /IP-адрес/, /Служебные записи самого SDK/],
+    sent: [/установлено/, /Случайный идентификатор, который SDK создаёт/, /модель устройства, версия iOS[^.]*размер экрана, плотность пикселей и число ядер процессора/, /IP-адрес/, /Служебные записи самого SDK/],
     notSent: [/Имя, адрес почты, номер телефона/, /Идентификатор аккаунта[^.]*Google или Apple/, /Проекты, репетиции, занятость, календарь/, /IDFA[^.]*разрешения на отслеживание приложение не запрашивает/],
-    closed: [/Европейского союза, Исландия, Лихтенштейн, Норвегия, Великобритания и Швейцария/, /Россия/, /неизвестна/i],
+    closed: [/Европейского союза, Исландия, Лихтенштейн, Норвегия, Великобритания и Швейцария[^.]*только если вам сначала предложили выбор, а Rehearsly такого выбора не предлагает/, /Россия/, /неизвестна/i],
     storefront: /страна или регион вашей учётной записи App Store, а не то, где вы находитесь/,
-    own: /использует полученное и в собственных целях/, notProvider: /Meta не относится к сервисам из списка выше/,
+    own: /использует полученное и в собственных целях/, notProvider: /В отличие от остальных сервисов из списка выше, Meta работает не только на нас\./,
+    link: /связывать полученное с людьми, которые пользуются Facebook, Instagram или другими продуктами Meta/,
     stop: [/Переключателя для этого в приложении нет/, /Передача прекращается, если удалить приложение с устройства/, /Удаление аккаунта Rehearsly её не прекращает/],
-    recipient: /в отличие от остальных, не наш подрядчик/, exceptMeta: /получают ваши данные от нас, — все, кроме Meta, —/,
-    signIn: /Meta из них не получает ничего/, statistics: /в Meta из неё ничего не попадает/ },
+    att: [/Приложение не запрашивает у вас разрешения на отслеживание/, /в iOS 17 и более поздних версиях/, /SDK, отправляя Meta события приложения, сообщает, что отслеживание не разрешено/, /сказано лишь, что компания может ограничить их использование/, /проверить, что Meta с ними делает, мы не можем/],
+    attNot: [/Meta (их )?не использует/i, /Meta ограничивает/],
+    adChoice: [/в Центре аккаунтов Meta, в разделе рекламных предпочтений/, /Этот выбор не останавливает SDK: то, что перечислено выше, он отправляет по-прежнему/],
+    right: /^Прекратить передачу сведений в Meta — удалите приложение с устройства/,
+    kept: /То, что Meta получила через свой SDK, с вашим аккаунтом не связано: вместе с аккаунтом оно не удаляется, а по условиям Meta может храниться до двух лет\. Передачу прекращает только удаление приложения\./,
+    ours: /Данные, которые храним мы, живут ровно столько, сколько существует аккаунт/,
+    apple: /Независимо от SDK Meta и в любой стране, в том числе там, где SDK не используется, приложение один раз сообщает iOS/,
+    recipient: /в отличие от остальных, работает не только на нас[^.]*готовит для нас отчёты о рекламе Rehearsly и использует полученное ещё и в собственных целях/, exceptMeta: /Мы подтверждаем: за исключением Meta, каждый из этих сервисов, который получает от нас ваши данные/,
+    wasSaid: [/не наш подрядчик/, /Meta не относится к сервисам из списка выше/, /с человеком, который пользуется Facebook или Instagram/, /— все, кроме Meta, —/, /нет сведений ни о вас/],
+    signIn: /Meta из них не получает ничего/, statistics: /Третьим лицам, в том числе Meta, она не передаётся/ },
   es: { heading: 'Meta y la medición de instalaciones',
     was: [/ningún SDK\s+de análisis ni de rastreo/, /ningún SDK de análisis de\s+terceros/, /no los usamos con fines publicitarios/, /SDK de análisis o de rastreo/],
-    lede: /No vendemos tus datos y la aplicación no muestra anuncios\. Desde la versión 1\.0\.3, la aplicación incluye el SDK de Meta/,
+    lede: /No vendemos tus datos y la aplicación no muestra anuncios\. Desde la versión 1\.0\.3, la aplicación incluye el SDK de Meta[^.]*\. Meta también usa lo que recibe para sus propios fines\./,
     notCollected: /El identificador de publicidad del dispositivo \(IDFA\): la aplicación no pide permiso para rastrearte/,
     why: /Para saber si esos anuncios consiguen instalaciones/, noAds: /La aplicación no muestra anuncios y no vendemos tus datos/,
-    sent: [/instalado/, /identificador aleatorio que el SDK crea/, /modelo del dispositivo, versión de iOS/, /dirección IP/, /Registros técnicos del propio SDK/],
-    notSent: [/nombre, tu dirección de correo ni tu número de teléfono/, /identificador de tu cuenta[^.]*Google o Apple/, /proyectos, ensayos, disponibilidad o calendario/, /IDFA[^.]*no pide permiso para rastrearte/],
-    closed: [/Unión Europea, Islandia, Liechtenstein, Noruega, el Reino Unido y Suiza/, /Rusia/, /desconocido/i],
-    storefront: /el país o la región de tu cuenta del App Store, no el lugar donde te encuentras/,
-    own: /además usa lo que recibe para sus propios fines/, notProvider: /Meta no es uno de los proveedores de la lista anterior/,
+    sent: [/instalado/, /identificador aleatorio que el SDK crea/, /modelo del dispositivo, versión de iOS[^.]*tamaño y densidad de píxeles de la pantalla y número de núcleos del procesador/, /dirección IP/, /Registros técnicos del propio SDK/],
+    notSent: [/nombre, tu dirección de correo ni tu número de teléfono/, /identificador de tu cuenta[^.]*Google o Apple/, /proyectos, ensayos, disponibilidad ni calendario/, /IDFA[^.]*no pide permiso para rastrearte/],
+    closed: [/Unión Europea, Islandia, Liechtenstein, Noruega, el Reino Unido y Suiza[^.]*si antes se te da a elegir, y Rehearsly no ofrece esa opción/, /Rusia/, /desconocido/i],
+    storefront: /el país o la región de tu cuenta de Apple, no el lugar donde te encuentras/,
+    own: /además usa lo que recibe para sus propios fines/, notProvider: /A diferencia de nuestros demás proveedores, Meta no trabaja solo para nosotros\./,
+    link: /asociar lo que recibe con personas que usan Facebook, Instagram u otros productos de Meta/,
     stop: [/La aplicación no tiene ningún interruptor para esto/, /Si eliminas la aplicación de tu dispositivo, el envío se detiene/, /Eliminar tu cuenta de Rehearsly no lo detiene/],
-    recipient: /no es un proveedor como los demás/, exceptMeta: /cada proveedor al que enviamos tus datos, salvo Meta,/,
-    signIn: /Meta no recibe ninguno de estos datos/, statistics: /nada de ellas llega a Meta/ },
+    att: [/La aplicación no pide permiso para rastrearte/, /en iOS 17 o posterior/, /el SDK comunica a Meta, junto con los eventos de la aplicación que envía, que no se ha permitido el rastreo/, /solo dice que Meta puede restringir el uso que hace de ellos/, /nosotros no podemos comprobar qué hace con ellos/],
+    attNot: [/Meta no (los )?usa/i, /Meta restringe/],
+    adChoice: [/en las preferencias de anuncios del Centro de cuentas de Meta/, /Esa elección no impide que el SDK envíe lo que se indica en «Qué recibe Meta»/],
+    right: /^Detener el envío a Meta — elimina la aplicación de tu dispositivo/,
+    kept: /Lo que Meta ha recibido a través de su SDK no está vinculado a tu cuenta: eliminarla no lo borra y, según sus condiciones, Meta puede conservarlo hasta dos años\. Solo si eliminas la aplicación se detiene el envío de datos a Meta\./,
+    ours: /Los datos que guardamos sobre ti se conservan mientras exista tu cuenta/,
+    apple: /Al margen del SDK de Meta, y en todos los países, incluidos aquellos en los que el SDK no se usa, la aplicación indica a iOS una sola vez/,
+    recipient: /a diferencia de los demás, no trabaja solo para nosotros[^.]*elabora para nosotros los informes sobre nuestros anuncios y, además, usa lo que recibe para sus propios fines/, exceptMeta: /Confirmamos que, con la excepción de Meta, cada uno de estos proveedores que recibe tus datos de nosotros/,
+    wasSaid: [/no es un proveedor como los demás/, /Meta no es uno de los proveedores de la lista anterior/, /una persona que use Facebook o Instagram/, /salvo Meta,/, /cuenta del App Store/],
+    signIn: /Meta no recibe ninguno de estos datos/, statistics: /No se comparten con ningún tercero, tampoco con Meta/ },
   de: { heading: 'Meta und die Messung von Installationen',
     was: [/weder Analyse- noch Tracking-SDKs/, /kein Analyse-SDK eines\s+Drittanbieters/, /nutzen sie\s+nicht für Werbung/, /Werbe-IDs, Analyse- oder Tracking-SDKs/],
-    lede: /Wir verkaufen deine Daten nicht, und die App zeigt keine Werbung\. Ab Version 1\.0\.3 enthält die App das SDK von Meta/,
-    notCollected: /Die Werbe-ID des Geräts \(IDFA\) – die App fragt nicht nach der Erlaubnis zum Tracking/,
-    why: /Um zu sehen, ob diese Anzeigen zu Installationen führen/, noAds: /Die App selbst zeigt keine Werbung, und wir verkaufen deine Daten nicht/,
-    sent: [/installiert/, /zufällige Kennung, die das SDK/, /Gerätemodell, iOS-Version/, /IP-Adresse/, /Technische Einträge des SDK selbst/],
-    notSent: [/Namen, deine E-Mail-Adresse oder deine Telefonnummer/, /Kennung deines Rehearsly-Kontos[^.]*Google oder Apple/, /Projekte, Proben, Verfügbarkeit oder Kalender/, /IDFA[^.]*fragt nicht nach der Erlaubnis zum Tracking/],
-    closed: [/Europäischen Union, Island, Liechtenstein, Norwegen, das Vereinigte Königreich und die Schweiz/, /Russland/, /unbekannt/i],
-    storefront: /das Land oder die Region deines App-Store-Accounts, nicht dein Aufenthaltsort/,
-    own: /nutzt Meta das Erhaltene für eigene Zwecke/, notProvider: /Meta gehört nicht zu den Diensten in der Liste oben/,
+    lede: /Wir verkaufen deine Daten nicht, und die App zeigt keine Werbung\. Ab Version 1\.0\.3 enthält die App das SDK von Meta[^.]*\. Meta nutzt diese Angaben auch für eigene Zwecke\./,
+    notCollected: /Werbe-ID des Geräts \(IDFA\) – die App fragt nicht nach der Erlaubnis zum Tracking/,
+    why: /Um zu sehen, ob sie zu Installationen führen/, noAds: /Die App selbst zeigt keine Werbung, und wir verkaufen deine Daten nicht/,
+    sent: [/installiert/, /zufällige Kennung, die das SDK/, /Gerätemodell, iOS-Version[^.]*Bildschirmgröße, Pixeldichte und Anzahl der Prozessorkerne/, /IP-Adresse/, /Technische Meldungen des SDK über sich selbst/],
+    notSent: [/Namen, deine E-Mail-Adresse oder deine Telefonnummer/, /Kennung deines Rehearsly-Kontos[^.]*Google oder Apple/, /Projekte, Proben, Verfügbarkeit, Kalender oder sonst etwas/, /IDFA[^.]*fragt nicht nach der Erlaubnis zum Tracking/],
+    closed: [/Europäischen Union, Island, Liechtenstein, Norwegen, das Vereinigte Königreich und die Schweiz[^.]*wenn du vorher eine Wahl bekommst, und Rehearsly bietet keine an/, /Russland/, /unbekannt/i],
+    storefront: /das Land oder die Region deines Apple Accounts – danach richtet sich auch, welchen App Store du nutzt –, nicht dein Aufenthaltsort/,
+    own: /Meta nutzt das Erhaltene auch für eigene Zwecke/, notProvider: /Anders als unsere übrigen Dienstleister arbeitet Meta nicht nur für uns\./,
+    link: /das Erhaltene Personen zuordnen, die Facebook, Instagram oder andere Meta-Produkte nutzen/,
     stop: [/Die App hat dafür keinen Schalter/, /Wenn du die App von deinem Gerät löschst, endet die Übermittlung/, /Das Löschen deines Rehearsly-Kontos beendet sie nicht/],
-    recipient: /kein Dienstleister wie die anderen/, exceptMeta: /Jeder dieser Dienste außer Meta, der deine Daten von uns erhält,/,
-    signIn: /Meta erhält nichts davon/, statistics: /nichts davon geht an Meta/ },
+    att: [/Die App fragt nicht nach der Erlaubnis zum Tracking/, /Ab iOS 17/, /meldet das SDK Meta deshalb mit den App-Ereignissen, die es sendet, dass Tracking nicht erlaubt ist/, /sagt Metas Dokumentation nur, dass Meta ihre Nutzung möglicherweise einschränkt/, /was Meta tatsächlich damit tut, können wir nicht überprüfen/],
+    attNot: [/Meta nutzt (sie|diese Daten) nicht/i, /Meta schränkt/],
+    adChoice: [/in Metas Kontenübersicht unter „Werbepräferenzen“/, /Diese Einstellung ändert nichts daran, dass das SDK sendet, was oben unter „Was Meta erhält“ steht/],
+    right: /^Übermittlung an Meta beenden – lösche die App von deinem Gerät/,
+    kept: /Was Meta über sein SDK erhalten hat, ist nicht mit deinem Konto verknüpft: Es bleibt bei Meta, auch wenn du dein Konto löschst, und nach seinen Bedingungen darf Meta es bis zu zwei Jahre aufbewahren\. Die Übermittlung endet nur, wenn du die App löschst\./,
+    ours: /Was wir selbst von dir speichern, behalten wir, solange dein Konto besteht/,
+    apple: /Unabhängig vom SDK von Meta teilt die App iOS einmal mit, dass sie installiert und geöffnet wurde \(Apples SKAdNetwork\) – in jedem Land, auch dort, wo das SDK nicht genutzt wird/,
+    recipient: /anders als die übrigen nicht nur für uns tätig[^.]*erstellt für uns die Berichte über unsere Anzeigen und nutzt das Erhaltene auch für eigene Zwecke/, exceptMeta: /Für jeden dieser Dienste außer Meta bestätigen wir: Erhält er deine Daten von uns, schützt er sie mindestens so gut/,
+    wasSaid: [/kein Dienstleister wie die anderen/, /Meta gehört nicht zu den Diensten in der Liste oben/, /einer Person zuordnen, die Facebook oder Instagram nutzt/, /Jeder dieser Dienste außer Meta, der/, /App-Store-Account/],
+    signIn: /Meta erhält nichts davon/, statistics: /nicht an Dritte weitergegeben, auch nicht an Meta/ },
 };
 const META_TERMS = 'https://www.facebook.com/legal/terms/businesstools';
 const META_POLICY = 'https://www.facebook.com/privacy/policy/';
@@ -520,7 +556,7 @@ describe.each(LANGS)('privacy policy, %s', lang => {
     const meta = META[lang];
     expect(markup('privacy', lang)).toContain(`<h2 id="meta-${lang}">${meta.heading}</h2>`);
     const section = part(lang, new RegExp(`<h2 id="meta-${lang}">`));
-    for (const claim of [meta.why, meta.noAds, meta.storefront, meta.own, meta.notProvider, ...meta.stop]) expect(section).toMatch(claim);
+    for (const claim of [meta.why, meta.noAds, meta.storefront, meta.own, meta.notProvider, meta.link, meta.apple, ...meta.stop]) expect(section).toMatch(claim);
     expect(section).toContain('Meta Platforms, Inc.');
     expect(section).toContain('1.0.3');
     for (const [id, claims] of [['meta-sent', meta.sent], ['meta-not-sent', meta.notSent], ['meta-closed', meta.closed]]) {
@@ -538,6 +574,38 @@ describe.each(LANGS)('privacy policy, %s', lang => {
     const section = part(lang, new RegExp(`<h2 id="meta-${lang}">`));
     // No switch, no setting, no opt-out screen in the app.
     expect(section).not.toMatch(/Profile →|Профиль →|Perfil →|Profil →/);
+    // Nor the browser opt-outs Meta's terms name for websites: they never reach
+    // the SDK (E7 of audit/evidence/T-436/natives-round2.md). What the page names
+    // instead is Meta's own ad setting, and that it does not stop the sending.
+    expect(markup('privacy', lang)).not.toMatch(/aboutads|youronlinechoices/);
+    for (const claim of META[lang].adChoice) expect(section).toMatch(claim);
+  });
+
+  // The owner's decision of 01.12.2026: 1.0.3 has no App Tracking Transparency
+  // prompt. The policy says what that means and no more than Meta's page does
+  // ("we may restrict our use of that event"): the SDK reports, with the app
+  // events, that tracking was not allowed (iOS 17 and later), Meta may restrict
+  // its use, and we cannot check. It does not promise that Meta does not use it.
+  test('says the app does not ask for the tracking permission, and of Meta only that it may restrict its use', () => {
+    const section = part(lang, new RegExp(`<h2 id="meta-${lang}">`));
+    for (const claim of META[lang].att) expect(section).toMatch(claim);
+    for (const promise of META[lang].attNot) expect(section).not.toMatch(promise);
+  });
+
+  test('says that what Meta received does not go with the account, and names deleting the app among the rights', () => {
+    const page = text('privacy', lang);
+    expect(page).toMatch(META[lang].ours);
+    expect(page).toMatch(META[lang].kept);
+    const rights = [...markup('privacy', lang).matchAll(/<li>([\s\S]*?)<\/li>/g)]
+      .map(([, item]) => item.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim())
+      .filter(item => META[lang].right.test(item));
+    expect(rights).toHaveLength(1);
+    expect(rights[0]).toContain(META[lang].heading);
+  });
+
+  test('no longer words Meta’s place as the native editors found wrong', () => {
+    const page = text('privacy', lang);
+    for (const was of META[lang].wasSaid) expect(page).not.toMatch(was);
   });
 
   test('names Meta among the recipients, apart from the providers that work for us only', () => {
@@ -844,21 +912,21 @@ const FACTS = {
     ipEveryRequest: /других запросах к аккаунту/,
     counters: /Два счётчика запросов, привязанные к аккаунту/,
     seenByRehearsal: /остальным участникам репетиции/,
-    fromUs: /те из этих сервисов, которые получают ваши данные от нас/,
+    fromUs: /каждый из этих сервисов, который получает от нас ваши данные/,
     appleKeeps: /Как и в случае с Google, это не удаляет то, что уже хранится у нас/,
   },
   es: {
     ipEveryRequest: /otras gestiones de tu cuenta/,
     counters: /Dos contadores de peticiones vinculados a tu cuenta/,
     seenByRehearsal: /a los demás participantes del ensayo/,
-    fromUs: /cada proveedor al que enviamos tus datos/,
+    fromUs: /cada uno de estos proveedores que recibe tus datos de nosotros/,
     appleKeeps: /Igual que con Google, eso no borra lo que ya tenemos/,
   },
   de: {
     ipEveryRequest: /anderen Anfragen zu deinem Konto/,
     counters: /Zwei Anfragezähler, die mit deinem Konto verknüpft sind/,
     seenByRehearsal: /für die Probe eingeteilt sind/,
-    fromUs: /Jeder dieser Dienste außer Meta, der deine Daten von uns erhält/,
+    fromUs: /Für jeden dieser Dienste außer Meta bestätigen wir: Erhält er deine Daten von uns/,
     appleKeeps: /Wie bei Google löscht das nicht, was wir bereits gespeichert haben/,
   },
 };

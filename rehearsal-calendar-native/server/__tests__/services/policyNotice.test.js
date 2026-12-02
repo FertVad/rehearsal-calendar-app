@@ -135,8 +135,8 @@ describe('--send', () => {
     expect(capturedEmails.map((mail) => mail.to).sort()).toEqual(WRITTEN_TO);
     const subjectOf = (email) => capturedEmails.find((mail) => mail.to === email).subject;
     expect(subjectOf('anna@people.invalid')).toBe('Rehearsly’s privacy policy is changing');
-    expect(subjectOf('boris@people.invalid')).toBe('Политика конфиденциальности Rehearsly меняется');
-    expect(subjectOf('carmen@people.invalid')).toBe('Cambia la política de privacidad de Rehearsly');
+    expect(subjectOf('boris@people.invalid')).toBe('Изменения в политике конфиденциальности Rehearsly');
+    expect(subjectOf('carmen@people.invalid')).toBe('Cambios en la política de privacidad de Rehearsly');
     expect(subjectOf('dieter@people.invalid')).toBe('Die Datenschutzerklärung von Rehearsly ändert sich');
     expect(subjectOf('emile@people.invalid')).toBe('Rehearsly’s privacy policy is changing');
     expect(subjectOf('fatima@people.invalid')).toBe('Rehearsly’s privacy policy is changing');
@@ -245,6 +245,10 @@ describe('--send', () => {
 });
 
 describe('the notice', () => {
+  const ACCOUNT = { en: 'your App Store account', ru: 'учётной записи App Store', es: 'tu cuenta de Apple', de: 'deines Apple Accounts' };
+  const AVAILABILITY = { en: 'availability', ru: 'занятость', es: 'disponibilidad', de: 'Verfügbarkeit' };
+  const CLOSED = { en: /opened and closed/, ru: /открывают и закрывают/, es: /se abre y se cierra/, de: /geöffnet und geschlossen/ };
+
   test.each(['en', 'ru', 'es', 'de'])('%s says what changes, from which version, and where the policy is', async (lang) => {
     const { policyChangeMessage } = await import('../../services/email/messages.js');
     const message = policyChangeMessage({ to: 'someone@people.invalid', locale: lang });
@@ -253,21 +257,47 @@ describe('the notice', () => {
     for (const said of ['1.0.3', 'Meta', 'Facebook', 'Instagram', 'IP', 'https://rehearsly.me/privacy', 'support@rehearsly.me']) {
       expect(message.text).toContain(said);
     }
-    // The country is the App Store account's (German compounds it: App-Store-Account).
-    expect(message.text).toMatch(/App[ -]Store/);
+    // The country is the account's with Apple, by Apple's name for it in each
+    // language as the native editors gave it (natives-<lang>.md).
+    expect(message.text).toContain(ACCOUNT[lang]);
+    // What Meta does not receive includes availability, and the SDK also
+    // reports the app being closed (E14 of natives-round2.md).
+    expect(message.text).toContain(AVAILABILITY[lang]);
+    expect(message.text).toMatch(CLOSED[lang]);
+    // The paragraph on the tracking permission (E6) is the policy's alone.
+    expect(message.text).not.toContain('iOS 17');
     // Plain text, nothing left unfilled.
     expect(message.text).not.toMatch(/<[a-z]|\$\{|undefined/);
   });
 
-  // What makes the change material to the reader: Meta is not a contractor of
-  // ours, it uses what it receives for its own advertising and may tie it to a
-  // person. The notice says so in the policy's own words — each phrase below
-  // must stand both in the email and in that language's part of the policy.
+  // What makes the change material to the reader: Meta does not work only for
+  // us, it uses what it receives for its own purposes and its terms let it link
+  // that to people who use its products. The notice says so in the policy's own
+  // words — each sentence or phrase below must stand, character for character,
+  // both in the email and in that language's part of the policy. They are the
+  // ones the native editors list as shared in audit/evidence/T-436/natives-<lang>.md.
   const OWN_USE = {
-    en: ['for its own purposes', 'to measure, target and deliver ads', 'connect what it receives with a person who uses Facebook or Instagram'],
-    ru: ['в собственных целях', 'оценивать, подбирать и показывать рекламу', 'связать полученное с человеком, который пользуется Facebook или Instagram'],
-    es: ['para sus propios fines', 'medir, segmentar y mostrar anuncios', 'asociar lo que recibe con una persona que use Facebook o Instagram'],
-    de: ['für eigene Zwecke', 'um Werbung zu messen, auszurichten und auszuspielen', 'das Erhaltene einer Person zuordnen, die Facebook oder Instagram nutzt'],
+    en: [
+      'Unlike the other companies we rely on, Meta does not work only for us.',
+      'It prepares reports on our ads for us, and it also uses what it receives for its own purposes: to measure, target and deliver ads, to personalize what it shows people, and to secure and improve its products.',
+      'Meta’s terms allow it to link what it receives to people who use Facebook, Instagram or other Meta products.',
+    ],
+    ru: [
+      'Meta работает не только на нас',
+      'использует полученное и в собственных целях',
+      'чтобы оценивать, подбирать и показывать рекламу',
+      'Её условия позволяют связывать полученное с людьми, которые пользуются Facebook, Instagram или другими продуктами Meta.',
+    ],
+    es: [
+      'A diferencia de nuestros demás proveedores, Meta no trabaja solo para nosotros.',
+      'Elabora para nosotros los informes sobre nuestros anuncios, pero además usa lo que recibe para sus propios fines: medir, segmentar y mostrar anuncios, personalizar lo que muestra a las personas, y proteger y mejorar sus productos.',
+      'Sus condiciones le permiten asociar lo que recibe con personas que usan Facebook, Instagram u otros productos de Meta.',
+    ],
+    de: [
+      'Anders als unsere übrigen Dienstleister arbeitet Meta nicht nur für uns.',
+      'Meta nutzt das Erhaltene auch für eigene Zwecke: um Werbung zu messen, auszurichten und auszuspielen, um zu personalisieren, was Menschen angezeigt wird, und um seine Produkte zu schützen und zu verbessern.',
+      'Nach seinen Bedingungen darf Meta das Erhaltene Personen zuordnen, die Facebook, Instagram oder andere Meta-Produkte nutzen.',
+    ],
   };
 
   test.each(['en', 'ru', 'es', 'de'])('%s says that Meta also uses what it receives for its own purposes, as the policy does', async (lang) => {

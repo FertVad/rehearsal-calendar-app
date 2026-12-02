@@ -41,14 +41,15 @@ the clause that applies is the one for data "not subject to GDPR or UK GDPR":
 
 So the recipient is **Meta Platforms, Inc.** (United States). For the reports
 on our ads it acts on our instructions; that is as far as "processor" goes.
-**Not verified: Section 5.b's list of territories.** It is not in the text the
-fetch returned (searched for "Israel", "Section 5.b", "following territories"
-and several countries' names: only this clause's own mention of it came back),
-so that the operator's country is not on it is an assumption, not a reading. If
-Israel is on that list, a different clause — and possibly a different Meta
-entity for the reports — applies, and the policy's "Meta Platforms, Inc.
-(United States)" has to be checked against it. For the owner or the monitor to
-open the page in a browser before the policy goes on the site.
+**Section 5.b's list of territories: Israel is not on it**, so the clause above
+(5.d.i) is the one that applies, and the processor for the reports is Meta
+Platforms, Inc. This is a reading by people, not by this folder's script: the
+English page of the terms effective November 3, 2025 was read in a browser by
+the English native editor (`natives-en.md`, Part B, last item) and by the
+reviewer of T-436 (first and second rounds: "Израиля в п. 5.b условий нет"),
+and the monitor's note of 01.12.2026 takes "not verified" off it. The plain
+fetch still does not return the list itself (01.12.2026, again: "Israel" and
+"following territories" match nothing but this clause's own mention of 5.b).
 For the GDPR the terms name "Meta Platforms Ireland Limited, Block J, Serpentine
 Avenue, Dublin 4 Ireland" instead, and for the UK GDPR Meta Platforms, Inc.
 again — neither applies where the SDK is not started.
@@ -74,12 +75,14 @@ and Secure the Meta Company Products":
 > Products; and (ii) not allow other advertisers or third parties to target
 > advertising solely on the basis of your Event Data.
 
-Hence the policy: Meta is not one of the providers that "use it only to provide
-its service to us"; it "also uses what it receives for its own purposes … to
-measure, target and deliver ads, to personalize what it shows people, and to
-secure and improve its products", and "may connect what it receives with a
-person who uses Facebook or Instagram". And hence the sentence about equal
-protection now says "other than Meta".
+Hence the policy: "Unlike the other companies we rely on, Meta does not work
+only for us"; it "also uses what it receives for its own purposes: to measure,
+target and deliver ads, to personalize what it shows people, and to secure and
+improve its products", and "Meta's terms allow it to link what it receives to
+people who use Facebook, Instagram or other Meta products" — the terms'
+"people who use Meta Company Products", which "Facebook or Instagram" alone was
+narrower than (E5 of `natives-round2.md`). And hence the sentence about equal
+protection now opens "with the exception of Meta" (E2).
 
 **How long.** "Subject to these Business Tools Terms, we may retain the Event
 Data for a maximum of two years."
@@ -95,12 +98,26 @@ Data for a maximum of two years."
 > measurement services, target and deliver ads, and (c) how and where users can
 > opt-out of the collection and use of information for ad targeting.
 
-and, in the same section, for the choice: "http://www.aboutads.info/choices",
-"http://www.youronlinechoices.eu/". The policy's section says (a) and (b), and
-for (c) says what is true: the app has no switch, deleting the app stops the
-sending, and Meta's terms point to those two pages for the use of such
-information to target ads. It does not say those pages switch anything off in
-this app — they do not reach the SDK.
+The two addresses the first version of the section gave,
+"http://www.aboutads.info/choices" and "http://www.youronlinechoices.eu/",
+stand in the item **for websites**, not in this one (read again 01.12.2026):
+
+> For websites, a clear and prominent notice on each web page where our pixels
+> are used that links to a clear explanation (a) that you may use pixels, web
+> beacons, and other storage technologies from third parties, including Meta,
+> … (b) how users can opt-out of the collection and use of information for ad
+> targeting, and (c) where a user can access a mechanism for exercising such
+> choice (e.g., providing links to: http://www.aboutads.info/choices …
+
+For apps the terms ask only for "how and where users can opt-out", with no
+address. Those two pages are browser opt-outs and never reach the SDK, so the
+policy no longer names them (E7; `privacyPage.test.js` keeps them off the
+page). The section says (a) and (b), and for (c) what is true: the app has no
+switch, deleting the app stops the sending, and a person who uses Facebook or
+Instagram can choose in Meta's ad preferences (Accounts Center) whether Meta
+uses information from its partners to show them ads — a choice that "does not
+stop the SDK from sending what is listed above". The names of Meta's setting in
+each language are the native editors', with how sure each is, in their files.
 
 **Not sent, and forbidden to send anyway**: "You represent and warrant that you
 will not share Business Tool Data with us that (i) you know or reasonably should
@@ -149,7 +166,9 @@ the carrier from `CTTelephonyNetworkInfo … subscriberCellularProvider` (208–
 "NoCarrier" when there is none) and two `-1` where the disk sizes used to be —
 so no storage size is sent, and the policy names none. In the policy's words:
 "device model, iOS version, the app's version and identifier, language and
-region, time zone, mobile carrier, screen size and number of processor cores".
+region, time zone, mobile carrier, screen size and pixel density, and the
+number of processor cores" — `densityString`, in the array above after the
+width and the height, is the screen's density, which the first version of the list left out (E11).
 
 The rest of the policy's "What Meta receives" — the install once, the session
 and its length, the SDK's own events, the anonymous id, the settings it
@@ -166,19 +185,132 @@ Apple's page on the call is quoted in `audit/evidence/T-435/SOURCES.md`,
 "Apple". That the postback carries no data of the person or the device is
 Apple's description of SKAdNetwork, not read again here.
 
+## No App Tracking Transparency prompt (the owner, 01.12.2026) — E6
+
+1.0.3 does not ask for the tracking permission. What the policy's paragraph on
+it rests on, read 01.12.2026 at tag `v18.0.3` with `fetch-lines.mjs` (this
+folder; it prints the matching lines of a public file with their numbers and
+keeps nothing):
+
+`FBSDKCoreKit/FBSDKCoreKit/Settings.swift`, 408–424 — an app that has not
+asked is `notDetermined`, and that is `unspecified`:
+
+    private var _advertisingTrackingStatusFromATT: AdvertisingTrackingStatus {
+      var advertisingTrackingStatus: AdvertisingTrackingStatus = .unspecified
+      if #available(iOS 14.0, *) {
+        let status: ATTrackingManager.AuthorizationStatus = ATTrackingManager.trackingAuthorizationStatus
+        switch status {
+        case .authorized:
+          advertisingTrackingStatus = .allowed
+        case .denied, .restricted:
+          advertisingTrackingStatus = .disallowed
+        case .notDetermined:
+          advertisingTrackingStatus = .unspecified
+
+and the flag is true only for `.allowed` (355–356: `public var
+isAdvertiserTrackingEnabled: Bool { get { advertisingTrackingStatus == .allowed
+}`), read from ATT whenever domain handling is on (386–389), where the app's
+own setter does nothing (366–370: "isAdvertiserTrackingEnabled setter has been
+deprecated and the value will be read from ATT status").
+
+`FBSDKCoreKit/FBSDKCoreKit/Internal/DomainHandler/FBSDKDomainHandler.m`,
+136–140 — on iOS 17 and later domain handling is always on:
+
+    - (BOOL)isDomainHandlingEnabled
+    {
+      if (@available(iOS 17.0, *)) {
+        return YES;
+      }
+
+`FBSDKCoreKit/FBSDKCoreKit/AppEvents/Internal/FBSDKAppEventsUtility.m`, 83–86 —
+so on iOS 17 and later the parameter goes with the app events although the
+status is unspecified, and its value is false:
+
+    FBSDKAdvertisingTrackingStatus advertisingTrackingStatus = self.settings.advertisingTrackingStatus;
+    if (advertisingTrackingStatus != FBSDKAdvertisingTrackingUnspecified || [[FBSDKDomainHandler sharedInstance] isDomainHandlingEnabled]) {
+      [FBSDKTypeUtility dictionary:parameters setObject:@(self.settings.isAdvertiserTrackingEnabled).stringValue forKey:@"advertiser_tracking_enabled"];
+    }
+
+This is the method that builds the parameters of app events (the anonymous id
+is set two lines above, 81), not of the SDK's requests for its settings — hence
+"the app events it sends", the monitor's correction in all four languages, and
+not "everything it sends". Below iOS 17 the same condition is false for an app
+that never asked (unless Meta's configuration turns domain handling on for
+14.5+, 141–148), and nothing is said either way — hence "on iOS 17 and later".
+
+`FBSDKCoreKit/FBSDKCoreKit/PrivacyInfo.xcprivacy`, 57–62 — the SDK declares
+tracking and one tracking domain:
+
+    <key>NSPrivacyTracking</key>
+    <true/>
+    <key>NSPrivacyTrackingDomains</key>
+    <array>
+        <string>ep1.facebook.com</string>
+    </array>
+
+and `getURLPrefixForSingleRequest:isAdvertiserTrackingEnabled:` of
+FBSDKDomainHandler.m (157–185) takes the opt-in domain prefix only `if
+(isATTOptIn)` (182–184); without the permission the request goes by the other
+branch. Read here: the branch's condition; which host the other branch names
+was not read line by line in this session — the monitor's note says it is not
+`ep1`.
+
+Meta's page "Advertiser Tracking Enabled",
+`https://developers.facebook.com/docs/app-events/guides/advertising-tracking-enabled/`
+(answers from `…/documentation/app-events/guides/advertising-tracking-enabled`):
+
+> If you don't set the Advertiser Tracking Enabled parameter indicating that an
+> iOS 14.5 and later event is opted-in for tracking, we may restrict our use of
+> that event.
+
+> For iOS 17.0 and later devices, you are no longer required to set the
+> Advertiser Tracking Enabled parameter for Facebook SDK for iOS 17.0.0 and
+> later versions. We now rely on Apple's App Tracking Transparency (ATT) system
+> API to determine ATT permission status for app events sent through Facebook
+> SDK for iOS 17.0.0 and later versions.
+
+"May restrict" is all Meta says, so it is all the policy says: "Meta's
+documentation says only that Meta may restrict its use of such data; we have no
+way to check what Meta actually does with it." `privacyPage.test.js` holds the
+paragraph in every language and refuses a promise that Meta does not use the
+data.
+
+## Switzerland — E8
+
+The first version gave one reason for the EU, the EEA, the United Kingdom and
+Switzerland: the rules "require your consent". For Switzerland that is too
+strong: Art. 45c of the Fernmeldegesetz (FMG) allows data to be stored on
+another's device if the person is told of the processing and its purpose and
+that they may refuse it — notice and a way to refuse, not prior consent. The
+finding is the English and the German editors' (R1-E5, F2), checked by the
+monitor; the article itself was not fetched in this session. The sentence now
+covers all six without overstating any: the rules "do not allow an identifier
+for measuring ads to be stored on your device unless you are first given a
+choice, and Rehearsly does not offer one".
+
 ## The reading by native speakers
 
-Not done by people, and not by separate editors: this session has no
-subagents. Each language was written on its own terms and read twice by the
-same author; what the second reading changed, by meaning, in every language it
-touched:
+Done by the monitor on the owner's word (01.12.2026), by the scheme of
+`natives-brief.md`: four editors, one per language, two rounds. The first round
+was each editor alone; the second was the shared list of changes of meaning,
+E1–E14, checked by the monitor against the SDK's code, Meta's terms and Apple's
+pages and carried into all four languages. The five files are here as the
+monitor gave them, unchanged:
 
-- ru: «не подрядчик, как остальные» could be read as "the others are not
-  either" → «в отличие от остальных, не наш подрядчик»; «сколько длился» →
-  «продолжительность каждого сеанса» (also a past-tense form the page's own
-  gender test is wary of); «в этот запуск» → «при этом запуске».
-- es: «en esa apertura de la aplicación» → «en ese arranque de la aplicación».
-- en, de: no change of meaning.
+- `natives-round2.md` — E1–E14 and what the owner settled between the rounds;
+- `natives-en.md`, `natives-ru.md`, `natives-es.md`, `natives-de.md` — for each
+  language Part A (language), Part B (what round 1 found, and where it went),
+  Part E (the shared changes in that language's words), the email's final text,
+  and what was checked and left. Lines marked "monitor" / «монитор» are the
+  monitor's correction over the editor's.
 
-**The owner's usual reading by native speakers is still owed** for the new
-section, the changed sentences and the email, in all four languages.
+Parts A and E of each file are in `privacy.html`, and each "Email — final text"
+is `policyChange.<lang>` of `services/email/messages.js`, whole. Where A and E
+touch one sentence the E wording stands. In German "Apple Account" replaces
+"App-Store-Account" in all four places together (A9, A10, E3, the email).
+"Last updated" is not touched: the monitor sets it in the release PR, on the
+day the policy goes on the site.
+
+Before this the reading had been one author's, twice over each language
+(commits a3d4f3f7 and c9792497); what that author's second reading had changed
+is superseded by the editors' files.
