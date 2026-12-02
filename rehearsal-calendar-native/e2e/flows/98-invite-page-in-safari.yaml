@@ -16,9 +16,9 @@
 #
 # The App Store button is seen, not followed: the simulator has no App Store,
 # and Safari answers apps.apple.com's hand-over to it with "Safari cannot open
-# the page because the address is invalid". Where the button leads
-# (apps.apple.com/app/id6830809401) is Jest's (server/__tests__/routes/
-# invitePage.test.js).
+# the page because the address is invalid". Where the button leads - Apple's
+# campaign link, apps.apple.com/app/apple-store/id6830809401 with pt, ct=invite
+# and mt (T-437) - is Jest's (server/__tests__/routes/invitePage.test.js).
 #
 # Rehearsly is stopped first: the flow before this one leaves it running, and
 # with it behind Safari Maestro's driver read the app's screen, not the page -

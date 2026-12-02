@@ -1,0 +1,164 @@
+T-435, 01.12.2026, review round 1: CocoaPods itself over the lines the plugin
+writes into the Podfile — 18.0.3 from trunk, and the arm64e check on a real
+fat version. Commands from rehearsal-calendar-native. Without React Native's
+pods: their tarballs do not fit a ten-minute command here.
+
+== 1. 18.0.3 is in CocoaPods' trunk
+
+$ node ../audit/evidence/T-435/pod-versions.mjs FBSDKCoreKit 18.0.3
+200 https://cdn.cocoapods.org/all_pods_versions_9_b_5.txt
+FBSDKCoreKit: 156 versions
+11.0.0 … 18.0.0 18.0.1 18.0.2 18.0.3 18.1.0 18.1.1 19.0.0 4.0.1 … 9.3.0
+200 https://cdn.cocoapods.org/Specs/9/b/5/FBSDKCoreKit/18.0.3/FBSDKCoreKit.podspec.json
+{
+  "version": "18.0.3",
+  "platforms": { "ios": "12.0" },
+  "source": {
+    "http": "https://github.com/facebook/facebook-ios-sdk/releases/download/v18.0.3/FacebookSDK_Dynamic.xcframework.zip",
+    "sha1": "af6532109a50e5ee1700bad34ae23b0f0764f8da"
+  },
+  "dependencies": { "FBSDKCoreKit_Basics": [ "18.0.3" ] },
+  "ios": { "dependencies": { "FBAEMKit": [ "18.0.3" ] } },
+  "vendored_frameworks": "XCFrameworks/FBSDKCoreKit.xcframework"
+}
+
+FBSDKCoreKit_Basics (all_pods_versions_5_4_9.txt) and FBAEMKit
+(all_pods_versions_6_f_6.txt) have 18.0.3 too, 200, the same source and sha1;
+FBAEMKit depends on FBSDKCoreKit_Basics 18.0.3, FBSDKCoreKit_Basics on nothing.
+The line still ends at 19.0.0: 19.0.1 is not in trunk.
+
+== 2. pod install with the plugin's lines: 18.0.3
+
+$ node ../audit/evidence/T-435/check-pods.mjs e2e/out/t435/pods-18 .
+the generated project's ios/: .gitignore, .xcode.env, Podfile, Podfile.properties.json, Rehearsly, Rehearsly.xcodeproj
+CocoaPods 1.16.2; the generated Podfile's lines for Meta's pods:
+  pod 'FBSDKCoreKit', '18.0.3'
+
+The Podfile of this check:
+platform :ios, '15.1'
+install! 'cocoapods', :integrate_targets => false
+target 'Check' do
+  pod 'FBSDKCoreKit', '18.0.3'
+  post_install do |installer|
+    # rehearsly: meta-sdk, arm64 only (T-435)
+    meta_kits = %w[FBAEMKit FBSDKCoreKit FBSDKCoreKit_Basics]
+    meta_device = Dir.glob(File.join(installer.sandbox.root.to_s, "{#{meta_kits.join(',')}}", '**', '*.xcframework', 'ios-*', '*.framework'))
+      .reject { |framework| File.basename(File.dirname(framework)) =~ /simulator|maccatalyst/ }
+    meta_missing = meta_kits - meta_device.map { |framework| File.basename(framework, '.framework') }
+    raise "rehearsly: no device framework of #{meta_missing.join(', ')} under Pods/ - the arm64e check of plugins/meta-sdk has nothing to read" unless meta_missing.empty?
+    meta_device.each do |framework|
+      binary = File.join(framework, File.basename(framework, '.framework'))
+      archs = IO.popen(['lipo', '-archs', binary], :err => File::NULL, &:read).split
+      raise "rehearsly: lipo could not read #{binary}" unless $?.success? && !archs.empty?
+      next unless archs.include?('arm64e')
+      raise "rehearsly: #{binary} has an arm64e slice (#{archs.join(' ')}). An app that embeds it does not start on iOS 17 and 18 after an App Store update " \
+        '(facebook-ios-sdk #3997). Keep FBSDKCoreKit at a version whose device frameworks are arm64 only (plugins/meta-sdk/withMetaSdk.js); do not strip the slice.'
+    end
+    # rehearsly: meta-sdk, arm64 only: checked
+  end
+end
+
+$ pod install   (exit 0, 58 s)
+Analyzing dependencies
+Downloading dependencies
+Installing FBAEMKit (18.0.3)
+Installing FBSDKCoreKit (18.0.3)
+Installing FBSDKCoreKit_Basics (18.0.3)
+Generating Pods project
+Skipping User Project Integration
+Pod installation complete! There is 1 dependency from the Podfile and 3 total pods installed.
+
+Podfile.lock:
+PODS:
+  - FBAEMKit (18.0.3):
+    - FBSDKCoreKit_Basics (= 18.0.3)
+  - FBSDKCoreKit (18.0.3):
+    - FBAEMKit (= 18.0.3)
+    - FBSDKCoreKit_Basics (= 18.0.3)
+  - FBSDKCoreKit_Basics (18.0.3)
+
+DEPENDENCIES:
+  - FBSDKCoreKit (= 18.0.3)
+
+SPEC REPOS:
+  trunk:
+    - FBAEMKit
+    - FBSDKCoreKit
+    - FBSDKCoreKit_Basics
+
+SPEC CHECKSUMS:
+  FBAEMKit: 2a6b529993713c185b02bc36f8c91129bf78dfb0
+  FBSDKCoreKit: 65d7f7a7d6fcc3aa6eb6e093ec737a4184fc6049
+  FBSDKCoreKit_Basics: 7bc9d8fde8f70985fba2ed7c1d07e319f969a991
+
+PODFILE CHECKSUM: 66dcb891dae4d312ec29c6a17fa802a725a39cef
+
+COCOAPODS: 1.16.2
+
+Pods/, the frameworks and their architectures after post_install:
+  Pods/FBAEMKit/XCFrameworks: FBAEMKit.xcframework; signed (_CodeSignature)
+    ios-arm64: arm64; MinimumOSVersion 12.0; PrivacyInfo.xcprivacy there
+    ios-arm64_x86_64-maccatalyst: x86_64 arm64
+    ios-arm64_x86_64-simulator: x86_64 arm64; MinimumOSVersion 12.0; PrivacyInfo.xcprivacy there
+  Pods/FBSDKCoreKit/XCFrameworks: FBSDKCoreKit.xcframework; signed (_CodeSignature)
+    ios-arm64: arm64; MinimumOSVersion 12.0; PrivacyInfo.xcprivacy there
+    ios-arm64_x86_64-maccatalyst: x86_64 arm64
+    ios-arm64_x86_64-simulator: x86_64 arm64; MinimumOSVersion 12.0; PrivacyInfo.xcprivacy there
+  Pods/FBSDKCoreKit_Basics/XCFrameworks: FBSDKCoreKit_Basics.xcframework; signed (_CodeSignature)
+    ios-arm64: arm64; MinimumOSVersion 12.0; PrivacyInfo.xcprivacy there
+    ios-arm64_x86_64-maccatalyst: x86_64 arm64
+    ios-arm64_x86_64-simulator: x86_64 arm64; MinimumOSVersion 12.0; PrivacyInfo.xcprivacy there
+  device slices with arm64e: 0
+  the check run again over Pods/: passed; the frameworks' files every one as it was (sha1)
+
+OK
+
+CocoaPods took the archive from the podspec's address and held it to the
+podspec's sha1 (it refuses an archive whose checksum differs). The project
+has no ios/meta-sdk any more: nothing of the SDK's is written into it but
+RehearslyMeta.m.
+
+== 3. The same lines asking for a fat version: pod install stops
+
+$ node ../audit/evidence/T-435/check-pods.mjs e2e/out/t435/pods-fat . --version=18.1.1
+…
+  pod 'FBSDKCoreKit', '18.1.1'
+…
+$ pod install   (exit 1, 10 s)
+Analyzing dependencies
+Downloading dependencies
+Installing FBAEMKit (18.1.1)
+Installing FBSDKCoreKit (18.1.1)
+Installing FBSDKCoreKit_Basics (18.1.1)
+Generating Pods project
+[!] An error occurred while processing the post-install hook of the Podfile.
+
+rehearsly: …/e2e/out/t435/pods-fat/Pods/FBAEMKit/XCFrameworks/FBAEMKit.xcframework/ios-arm64_arm64e/FBAEMKit.framework/FBAEMKit has an arm64e slice (arm64 arm64e). An app that embeds it does not start on iOS 17 and 18 after an App Store update (facebook-ios-sdk #3997). Keep FBSDKCoreKit at a version whose device frameworks are arm64 only (plugins/meta-sdk/withMetaSdk.js); do not strip the slice.
+
+…/e2e/out/t435/pods-fat/Podfile:17:in 'block (4 levels) in Pod::Podfile.from_ruby'
+…/cocoapods-1.16.2/lib/cocoapods/installer.rb:1013:in 'Pod::Installer#run_podfile_post_install_hook'
+…
+
+Pods/ as CocoaPods left them when it stopped:
+  Pods/FBAEMKit/XCFrameworks: FBAEMKit.xcframework; signed (_CodeSignature)
+    ios-arm64_arm64e: arm64 arm64e; MinimumOSVersion 12.0; PrivacyInfo.xcprivacy there
+    ios-arm64_arm64e_x86_64-maccatalyst: x86_64 arm64 arm64e
+    ios-arm64_x86_64-simulator: x86_64 arm64; MinimumOSVersion 12.0; PrivacyInfo.xcprivacy there
+  Pods/FBSDKCoreKit/XCFrameworks: FBSDKCoreKit.xcframework; signed (_CodeSignature)
+    ios-arm64_arm64e: arm64 arm64e; MinimumOSVersion 12.0; PrivacyInfo.xcprivacy there
+    ios-arm64_arm64e_x86_64-maccatalyst: x86_64 arm64 arm64e
+    ios-arm64_x86_64-simulator: x86_64 arm64; MinimumOSVersion 12.0; PrivacyInfo.xcprivacy there
+  Pods/FBSDKCoreKit_Basics/XCFrameworks: FBSDKCoreKit_Basics.xcframework; signed (_CodeSignature)
+    ios-arm64_arm64e: arm64 arm64e; MinimumOSVersion 12.0; PrivacyInfo.xcprivacy there
+    ios-arm64_arm64e_x86_64-maccatalyst: x86_64 arm64 arm64e
+    ios-arm64_x86_64-simulator: x86_64 arm64; MinimumOSVersion 12.0; PrivacyInfo.xcprivacy there
+  device slices with arm64e: 3
+
+OK: pod install stopped on 18.1.1, and the slice is still there — nothing was stripped
+
+What it shows. A raise of the pod's version to a build with arm64e does not
+get past `pod install`: no project, no build, no archive. And the check reads
+only — the fat frameworks are as CocoaPods downloaded them.
+
+What it does not show: `pod install` and a build of the whole app, with React
+Native's pods (e2e-release.txt).

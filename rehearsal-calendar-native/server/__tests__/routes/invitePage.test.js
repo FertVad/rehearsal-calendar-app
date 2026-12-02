@@ -11,7 +11,10 @@ jest.unstable_mockModule('../../database/db.js', () => ({ default: database, isP
 jest.unstable_mockModule('../../config/env.js', () => { throw new Error('Tests must not load .env'); });
 
 const runtime = { ensureInitialized: jest.fn(), checkReady: jest.fn() };
-const APP_STORE = 'https://apps.apple.com/app/id6830809401';
+// T-437: Apple's campaign link for this page, as App Store Connect wrote it
+// (Analytics > Campaigns): pt is the developer account, ct the campaign, mt the
+// media type. Apple counts the installs itself; nothing comes back to us.
+const APP_STORE = 'https://apps.apple.com/app/apple-store/id6830809401?pt=129331369&ct=invite&mt=8';
 const LANGS = ['en', 'ru', 'es', 'de'];
 
 let server;
@@ -73,9 +76,39 @@ test('the App Store button leads to the app, and the steps say to come back afte
   const html = await page('ABCDEFGH');
   const button = /<a [^>]*id="appStoreButton"[^>]*>/.exec(html);
   expect(button).not.toBeNull();
-  expect(button[0]).toContain(`href="${APP_STORE}"`);
+  // The & between the parameters is written as HTML writes it in an attribute.
+  expect(button[0]).toContain(`href="${APP_STORE.replace(/&/g, '&amp;')}"`);
   expect(html).toMatch(/<ol [^>]*class="steps"/);
   expect(html).toContain('Вернитесь на эту страницу и нажмите «Открыть приглашение»');
+});
+
+function appStoreLinks(html) {
+  return (html.match(/href="https:\/\/apps\.apple\.com[^"]*"/g) || [])
+    .map(attribute => decode(attribute.slice('href="'.length, -1)));
+}
+
+test('the App Store link names the invite campaign and nothing about the person or the invitation', async () => {
+  // Whoever opens it, from whichever invitation, address and language: one link.
+  const pages = [
+    await page('ABCDEFGH'),
+    await page('ZYXWVUTS', '?lang=ru&expoHost=127.0.0.1%3A8081&ct=mine&pt=1&user=42'),
+    await page('"><a href="https://apps.apple.com/app/id1?ct=x">'),
+  ];
+  for (const html of pages) {
+    expect(appStoreLinks(html)).toEqual([APP_STORE]);
+  }
+  const url = new URL(APP_STORE);
+  expect(url.pathname).toBe('/app/apple-store/id6830809401');
+  expect([...url.searchParams]).toEqual([['pt', '129331369'], ['ct', 'invite'], ['mt', '8']]);
+  expect(url.hash).toBe('');
+});
+
+// Apple's page on the banner names two parameters, app-id and app-argument, and
+// none for a campaign (audit/evidence/T-437/SOURCES.md): the banner stays as it
+// was, and the invitation's address in it is the app's, not the App Store's.
+test('the Smart App Banner carries no campaign', async () => {
+  const content = smartBanner(await page('ABCDEFGH'));
+  expect(content).not.toMatch(/affiliate-data|pt=|ct=|mt=/);
 });
 
 test('the Smart App Banner names the app and hands it this invitation\'s address', async () => {

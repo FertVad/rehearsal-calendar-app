@@ -1,0 +1,41 @@
+T-435, red before: the T-424 tests rewritten for "once per install, never after
+Meta's SDK, and before the SDK in each launch", run on the old sources.
+
+  git restore --source=137d3a15 -- plugins/install-attribution/RehearslyAttribution.m \
+      src/shared/services/attribution.ts App.tsx
+  (the tests are b52b0f9e's; then git restore --source=HEAD -- the same three)
+
+1. node --test plugins/install-attribution/__tests__/attribution.test.mjs
+
+✔ the generated app target compiles the attribution module once
+✔ the module sets the value "installed", the window left open
+✖ once per install: no call after iOS took the value, or after Meta's SDK registered the install
+✔ nothing else is asked of iOS: no ad network list, no tracking prompt
+✖ the app asks once, as it loads, and starts Meta's SDK only after the answer
+ℹ tests 5  pass 3  fail 2
+
+✖ once per install: …
+  AssertionError: The input did not match the regular expression
+  /static NSString \*const kRegistered = @"RehearslyAttributionInstallRegistered";/
+  (the old module has no mark: it calls updatePostbackConversionValue:0 on every launch)
+✖ the app asks once, as it loads, and starts Meta's SDK only after the answer
+  (App.tsx calls registerInstall() and nothing orders it before the SDK)
+
+2. npx jest --selectProjects frontend --silent --testPathPatterns 'services/__tests__/attribution'
+
+FAIL frontend src/shared/services/__tests__/attribution.test.ts
+  ● logs an install registered before as kept, not as taken again (T-435)
+    Expected: "[Attribution] the install conversion value is kept: registered before"
+    Received: "[Attribution] the install conversion value was taken"
+  ● registerInstallThenStartMeta (T-435) › asks nothing of Meta's SDK until iOS has answered our own value
+    TypeError: (0 , attribution_1.registerInstallThenStartMeta) is not a function
+  ● registerInstallThenStartMeta (T-435) › starts the SDK all the same when iOS refused our value, or the module is missing
+    TypeError: (0 , attribution_1.registerInstallThenStartMeta) is not a function
+  ● registerInstallThenStartMeta (T-435) › registers the install where the SDK is not started
+    TypeError: (0 , attribution_1.registerInstallThenStartMeta) is not a function
+
+3. src/shared/services/__tests__/metaSdk.test.ts — the decision's unit test. Its
+module, src/shared/services/metaSdk.ts, does not exist at 137d3a15, so there
+is no old code for it to be red on but "no such module"; it was written with
+the module. Green at b52b0f9e: 174 suites, 2020 tests (the whole frontend
+project), with plugins' tests 13 of 13.

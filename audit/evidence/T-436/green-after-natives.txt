@@ -1,0 +1,23 @@
+T-436, the native editors' texts — the tests on the new text. 02.12.2026.
+
+  cd rehearsal-calendar-native/server
+  NODE_OPTIONS=--experimental-vm-modules npx jest \
+    __tests__/routes/privacyPage.test.js __tests__/services/policyNotice.test.js
+
+Test Suites: 2 passed, 2 total
+Tests:       206 passed, 206 total
+
+and the routes and services suites whole:
+
+  NODE_OPTIONS=--experimental-vm-modules npx jest __tests__/routes __tests__/services
+
+Test Suites: 62 passed, 62 total
+Tests:       1169 passed, 1169 total
+
+(The two suites had 194 tests before this step and have 206: 12 new tests in
+privacyPage.test.js — three per language: the tracking permission, what Meta keeps
+and the right to stop it, the wordings the editors found wrong. What
+policyNotice.test.js gained is inside its old tests.)
+
+Not run here: scripts/policy-notice.mjs --send (the owner's alone), anything on
+the site. The policy's date, "December 1, 2026", is untouched.

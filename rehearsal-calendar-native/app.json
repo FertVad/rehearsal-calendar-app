@@ -99,7 +99,15 @@
       "./plugins/prebuilt-dsyms/withPrebuiltDsyms",
       "./plugins/connection-renewal/withConnectionRenewal",
       "./plugins/pods-deployment-target/withPodsDeploymentTarget",
-      "./plugins/install-attribution/withInstallAttribution"
+      "./plugins/install-attribution/withInstallAttribution",
+      [
+        "./plugins/meta-sdk/withMetaSdk",
+        {
+          "appId": "2213119382890326",
+          "displayName": "Rehearsly",
+          "clientToken": ""
+        }
+      ]
     ],
     "extra": {
       "eas": {

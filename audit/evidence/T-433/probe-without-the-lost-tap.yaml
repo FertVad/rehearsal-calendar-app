@@ -1,0 +1,47 @@
+# T-433 probe, not a flow: 89 "Names and counts read right" on its way to the
+# step that failed on ac6c57c, with the tap the simulator lost (15:21:58.548,
+# device-simulator.log) left out: "Eliminar las marcas de este día" is seen and
+# not tapped. If the failure was that tap and nothing else, this fails the same
+# way, at the same assertion. Run from e2e/flows (its subflows are relative):
+# copied there as 89-probe-no-tap.yaml, `npm run e2e -- e2e/flows/89-probe-no-tap.yaml`,
+# then removed. Output: probe-without-the-lost-tap.txt.
+appId: ${APP_ID}
+name: Names and counts read right, the lost tap left out
+---
+- runFlow:
+    file: ../subflows/sign-in.yaml
+    env:
+      EMAIL: ${KABANIKHA_EMAIL}
+- extendedWaitUntil:
+    visible:
+      id: calendar-filter
+    timeout: 30000
+- runFlow:
+    file: ../subflows/tap-and-see.yaml
+    env:
+      TAP_ID: tab-create
+      SEE: "Marcar horas ocupadas"
+      WAIT_MS: "5000"
+- tapOn: "Marcar horas ocupadas"
+- scrollUntilVisible:
+    element:
+      id: day-${YESTERDAY_DAY}
+    direction: DOWN
+    centerElement: true
+    timeout: 30000
+- runFlow:
+    file: ../subflows/day-in-reach.yaml
+    env:
+      DAY: ${YESTERDAY_DAY}
+- tapOn:
+    id: day-${YESTERDAY_DAY}
+- extendedWaitUntil:
+    visible: ".*Eliminar (las marcas de este día|datos de esta fecha).*"
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: 89-probe-day-gone-es
+# The tap on ".*Eliminar (las marcas de este día|datos de esta fecha).*" is
+# not taken here.
+- extendedWaitUntil:
+    visible: "¿Eliminar (las marcas|datos)\\?"
+    timeout: 10000

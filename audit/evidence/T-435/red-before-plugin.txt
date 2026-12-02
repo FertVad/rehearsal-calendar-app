@@ -1,0 +1,33 @@
+T-435, red before: node --test plugins/meta-sdk/__tests__/meta-sdk.test.mjs
+at 137d3a15 (no plugins/meta-sdk but its test), 01.12.2026. The test makes a
+project with `expo prebuild` in a temporary folder and reads it.
+
+✖ the Podfile has FBSDKCoreKit alone, at one exact version of 19 (7.919959ms)
+✖ the Meta frameworks lose their arm64e slice as the Pods are installed (1.181417ms)
+✖ Info.plist names the app to Meta and asks for the install and the launch only (13.871875ms)
+✔ nothing the events do not need: no fb… scheme, no query schemes, no ad network list, no tracking prompt (3.805208ms)
+✖ the generated app target compiles the module once (0.783375ms)
+✖ the SDK is started in one place, and only past the refusals (0.719916ms)
+✖ nothing about the person goes to the SDK: no user id, no user data, no events of the app's own (43.847291ms)
+✔ the app's own privacy manifest says nothing of the SDK's: FBSDKCoreKit brings its own (1.129208ms)
+ℹ tests 8
+ℹ pass 2
+ℹ fail 6
+
+✖ the Podfile has FBSDKCoreKit alone, at one exact version of 19
+  AssertionError: Expected values to be strictly deep-equal:
+  + []
+  - [ [ 'FBSDKCoreKit', '19.0.1' ] ]
+✖ the Meta frameworks lose their arm64e slice as the Pods are installed
+  AssertionError: 0 !== 1
+✖ Info.plist names the app to Meta and asks for the install and the launch only
+  AssertionError: app.json has no ./plugins/meta-sdk/withMetaSdk with its settings
+✖ the generated app target compiles the module once
+  AssertionError: RehearslyMeta.m is not in the generated project
+✖ the SDK is started in one place, and only past the refusals
+  Error: ENOENT … ios/Rehearsly/RehearslyMeta.m
+✖ nothing about the person goes to the SDK: no user id, no user data, no events of the app's own
+  Error: ENOENT … ios/Rehearsly/RehearslyMeta.m
+
+The two that pass say what must stay absent, and it is absent before the SDK
+too; they hold the change, they do not show it.

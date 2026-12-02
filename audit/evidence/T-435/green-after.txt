@@ -1,0 +1,44 @@
+T-435, green after, review round 1 (FBSDKCoreKit 18.0.3) — 01.12.2026, from
+rehearsal-calendar-native.
+
+node --test plugins/*/__tests__/*.test.mjs e2e/__tests__/native.test.mjs e2e/__tests__/midnight.test.mjs
+  tests 53  pass 53  fail 0
+  meta-sdk 11: the pod alone, 18.0.3 exactly, by its version (no podspec of
+   the app's own, no ios/meta-sdk); the arm64e check in post_install, with
+   nothing in the Podfile that writes a binary; the check's own Ruby lines
+   run over a Pods/ made for the test — arm64 only goes on, arm64e in any of
+   the three stops, a framework not found stops, no file changed in any case;
+   the Info.plist keys; no fb scheme, query schemes, SKAdNetworkItems,
+   tracking prompt; the module in the target once; one start, past its
+   refusals, five features refused before it; nothing about the person in the
+   app's and the plugins' sources; no privacy manifest of the app's against
+   the SDK's. Red before: red-before-18.0.3.txt.
+  attribution 5, unchanged: the calls; once per install and never after the
+   SDK's mark; nothing else asked of iOS; one call in App.tsx, our value
+   before the SDK.
+  native 10, one new: Meta's SDK in the Release device log makes the run end
+   1 whatever the machine does after. Red before: red-before-run-exit.txt.
+
+npx jest --selectProjects frontend src/shared/services
+  Test Suites: 174 passed, 174 total
+  Tests:       2020 passed, 2020 total
+  (metaSdk.test.ts — the decision on every case — and attribution.test.ts
+   among them; neither is changed in this round.)
+
+npx tsc --noEmit                      no output
+npm run check:dead                    no findings (knip, both modes)
+npm run lint                          0 errors (685 warnings, none new)
+npm run check:secrets                 {"summary":"pass","mode":"worktree","files":2901,"findings":0,"errors":0}
+
+On the real frameworks and with CocoaPods itself:
+  frameworks-check.txt — RehearslyMeta.m compiles and links against the
+   released 18.0.3 frameworks, simulator and device, Release and Debug; the
+   device slices are arm64 only; the privacy manifests.
+  pod-install.txt — pod install over the plugin's Podfile lines: 18.0.3 from
+   trunk, exit 0; the same lines with 18.1.1, exit 1 in the post-install hook.
+
+Not run here: the server's Jest and the PG checks (no server change in this
+round), the browser tests of the admin pages, the whole of `npm test` (its
+first stages need what the developer's sandbox refuses: files named like
+secrets in a synthetic repository, and `ps`), and the full e2e. The Release
+flow: e2e-release.txt.

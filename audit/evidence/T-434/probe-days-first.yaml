@@ -1,0 +1,61 @@
+# T-434 probe, not a flow: the same late read as
+# probe-scroll-before-the-days.yaml (GET /api/native/availability answered two
+# seconds late), and 89's steps as T-434 leaves them: MORNING_DAY is waited
+# for with its mark, "Parcial", before the list is scrolled. It passes however
+# late the read is, inside the wait. The tap on the day goes through
+# tap-and-see: this probe's first run, with a plain tapOn there, lost that tap
+# to the simulator (probes-run-1.txt). Run from e2e/flows: run-probes.mjs
+# copies it there and removes it.
+appId: ${APP_ID}
+name: T-434 probe, the days first, then the scroll (89 after T-434)
+onFlowComplete:
+  - runScript:
+      file: ../scripts/release-answers.js
+      env:
+        MAIL_URL: ${MAIL_URL}
+---
+- runFlow:
+    file: ../subflows/sign-in.yaml
+    env:
+      EMAIL: ${KABANIKHA_EMAIL}
+- extendedWaitUntil:
+    visible:
+      id: calendar-filter
+    timeout: 30000
+- runFlow:
+    file: ../subflows/tap-and-see.yaml
+    env:
+      TAP_ID: tab-create
+      SEE: "Marcar horas ocupadas"
+      WAIT_MS: "5000"
+- runScript:
+    file: ../scripts/hold-answers.js
+    env:
+      MAIL_URL: ${MAIL_URL}
+      METHOD: GET
+      PATH: "/native/availability$"
+      MS: "2000"
+- tapOn: "Marcar horas ocupadas"
+# From here on, 89 after T-434 word for word.
+- extendedWaitUntil:
+    visible:
+      id: day-${MORNING_DAY}
+      text: ".*, Parcial"
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: day-${MORNING_DAY}
+      text: ".*, Parcial"
+    direction: DOWN
+    centerElement: true
+    timeout: 30000
+- runFlow:
+    file: ../subflows/day-in-reach.yaml
+    env:
+      DAY: ${MORNING_DAY}
+- runFlow:
+    file: ../subflows/tap-and-see.yaml
+    env:
+      TAP_ID: day-${MORNING_DAY}
+      SEE: "Los demás ven estas horas .*"
+      WAIT_MS: "10000"

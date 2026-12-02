@@ -1,0 +1,30 @@
+T-437, green after: server/routes/invitePage.js with Apple's campaign link.
+
+$ cd rehearsal-calendar-native/server && NODE_OPTIONS=--experimental-vm-modules npx jest __tests__/routes/invitePage.test.js __tests__/routes/usageStatistics.test.js
+
+PASS __tests__/routes/invitePage.test.js
+PASS __tests__/routes/usageStatistics.test.js
+Test Suites: 2 passed, 2 total
+Tests:       38 passed, 38 total
+
+$ cd rehearsal-calendar-native/server && npm run test:invite-browser
+(the page in a real browser; "manual mouse and keyboard activation preserve the
+short invite path under CSP" reads the button's href there)
+
+ℹ tests 15
+ℹ pass 15
+ℹ fail 0
+
+$ cd rehearsal-calendar-native && npm run e2e -- e2e/flows/98-invite-page-in-safari.yaml
+
+[Passed] Invite page in Safari reads Rehearsly and its App Store steps in every language (49s)
+1/1 Flow Passed in 49s
+[e2e] taps taken again (tap-and-see.yaml): 0
+[e2e] Safaris replaced, their home inaccessible (open-in-safari.yaml): 0
+[e2e] Safari launches: 1, tabs restored: 0 (fresh-safari.yaml)
+exit=0
+
+Flow 98 has no red of its own: what changed is where the button leads, and the
+flow sees the button and does not follow it (the simulator has no App Store;
+Safari answers the hand-over with "the address is invalid"). The red is Jest's
+(red-before.txt).

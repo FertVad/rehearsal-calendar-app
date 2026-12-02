@@ -1,0 +1,44 @@
+T-436, review round: the notice must say that Meta also uses what it receives
+for its own purposes, in the policy's words. The new test in
+__tests__/services/policyNotice.test.js ("the notice › <lang> says that Meta
+also uses what it receives for its own purposes, as the policy does") over the
+text of 0306f945, before messages.js and privacy.html were touched.
+
+$ cd rehearsal-calendar-native/server && NODE_OPTIONS=--experimental-vm-modules npx jest __tests__/services/policyNotice.test.js -t "the notice"
+
+(tail of the output; the en failure is the same with "for its own purposes")
+
+  ● the notice › ru says that Meta also uses what it receives for its own purposes, as the policy does
+
+    expect(received).toContain(expected) // indexOf
+
+    Expected substring: "в собственных целях"
+    Received string:    "С версии 1.0.3 приложения меняется политика конфиденциальности Rehearsly.·
+    Начиная с этой версии в приложении есть SDK компании Meta. Он сообщает Meta, что приложение установлено и открыто, — так мы понимаем, приводит ли наша реклама в Facebook и Instagram к установкам. При этом Meta получает случайный идентификатор, созданный для этой установки, технические сведения об устройстве и приложении и ваш IP-адрес. Имя, адрес почты, аккаунт, проекты, репетиции и календарь Meta не получает.·
+    SDK не используется, если страна вашей учётной записи App Store входит в ЕС или ЕЭЗ либо это Великобритания, Швейцария или Россия. Переключателя для него в приложении нет; передача прекращается, если удалить приложение с устройства.·
+    Полный текст политики: https://rehearsly.me/privacy·
+    Вопросы: support@rehearsly.me"
+
+    > 282 |       expect(text).toContain(phrase);
+
+  ● the notice › es says that Meta also uses what it receives for its own purposes, as the policy does
+
+    expect(received).toContain(expected) // indexOf
+
+    Expected substring: "para sus propios fines"
+
+    > 282 |       expect(text).toContain(phrase);
+
+  ● the notice › de says that Meta also uses what it receives for its own purposes, as the policy does
+
+    expect(received).toContain(expected) // indexOf
+
+    Expected substring: "für eigene Zwecke"
+
+    > 282 |       expect(text).toContain(phrase);
+
+Test Suites: 1 failed, 1 total
+Tests:       4 failed, 20 skipped, 5 passed, 29 total
+Snapshots:   0 total
+Time:        2.617 s, estimated 5 s
+Ran all test suites matching __tests__/services/policyNotice.test.js with tests matching "the notice".

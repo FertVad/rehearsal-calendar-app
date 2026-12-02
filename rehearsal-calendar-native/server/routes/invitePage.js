@@ -1,9 +1,16 @@
 import { escapeHtml } from '../utils/htmlEscape.js';
 
-// The app's App Store listing. Campaign tokens (pt/ct) are left off until there
-// is a provider token to put in them (T-267).
+// The app's App Store listing, by Apple's campaign link for this page (T-437),
+// as App Store Connect wrote it: pt is the developer account, ct the campaign
+// ("invite"; the landing page's is "landing"), mt the media type. Apple counts
+// the installs itself and shows them in App Store Connect; nothing comes back
+// to the server. The link is one for everyone: nothing of the person, the
+// invitation or the request goes into it.
+// The Smart App Banner carries no campaign: Apple's page on the banner names
+// two parameters, app-id and app-argument, and none for the tokens
+// (audit/evidence/T-437/SOURCES.md).
 const APP_STORE_ID = '6830809401';
-const APP_STORE_URL = `https://apps.apple.com/app/id${APP_STORE_ID}`;
+const APP_STORE_URL = `https://apps.apple.com/app/apple-store/id${APP_STORE_ID}?pt=129331369&ct=invite&mt=8`;
 const LANGS = ['en', 'ru', 'es', 'de'];
 
 function validAuthority(value) {
@@ -129,7 +136,7 @@ export function generateInvitePageHTML(code, expoHost, origin = {}) {
       <ol class="steps">
         <li>
           <p id="installText">${say('install')}</p>
-          <a href="${APP_STORE_URL}" class="btn btn--ghost" id="appStoreButton">${say('appStore')}</a>
+          <a href="${escapeHtml(APP_STORE_URL)}" class="btn btn--ghost" id="appStoreButton">${say('appStore')}</a>
         </li>
         <li>
           <p id="manualText">${say('comeBack')}</p>
