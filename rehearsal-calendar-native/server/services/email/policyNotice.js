@@ -6,8 +6,11 @@
  * its language. Not written to, and counted apart:
  *   - an account whose address was never confirmed ('pending'): no session was
  *     ever issued to it, and the address may be a stranger's;
- *   - the demo accounts (demo@rehearsly.me and @demo.rehearsly.me): nobody
- *     reads those addresses.
+ *   - the demo accounts: demo@rehearsly.me and @demo.rehearsly.me (the cast of
+ *     scripts/seed-demo.mjs), and production's for App Review (T-442) —
+ *     review@rehearsly.me, which the reviewer signs in as, and its cast,
+ *     review+<anything>@rehearsly.me. Nobody reads those addresses. Any other
+ *     address of rehearsly.me is an account like any.
  *
  * "Once" lives in a ledger: a file of JSON lines the owner keeps outside the
  * repository, one line per person the provider accepted the notice for, by the
@@ -40,7 +43,13 @@ const RETRY_UNKNOWN_WITHIN_MS = 23 * 60 * 60 * 1000;
 // Under the provider's limit of requests per second.
 const PAUSE_MS = 600;
 
-const DEMO = (email) => email === 'demo@rehearsly.me' || email.endsWith('@demo.rehearsly.me');
+// The demo accounts, by address in any case. Narrower than the admin's "service
+// accounts" (services/admin/people.js: the whole of rehearsly.me, and the
+// owner's ADMIN_SERVICE_EMAILS), and not the same question: there an account is
+// kept out of the figures, here a person would go without a notice the policy
+// promises them — another mailbox of the domain (support@) is read by somebody.
+const DEMO_ADDRESS = /^(?:demo@rehearsly\.me|review(?:\+[^@]*)?@rehearsly\.me|[^@]+@demo\.rehearsly\.me)$/;
+const DEMO = (email) => DEMO_ADDRESS.test(String(email ?? '').trim().toLowerCase());
 
 export class UsageError extends Error {}
 

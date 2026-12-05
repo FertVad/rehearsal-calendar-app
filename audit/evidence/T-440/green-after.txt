@@ -1,0 +1,50 @@
+T-440, after the fix — 02.12.2026, from rehearsal-calendar-native
+
+$ node --test plugins/meta-sdk/__tests__/meta-sdk.test.mjs plugins/install-attribution/__tests__/attribution.test.mjs e2e/__tests__/native.test.mjs
+✔ the project is made anew when app.json, its plugins, the locales, the assets or the packages change — not the JS
+✔ node_modules not installed from package-lock.json is refused, not stamped as this commit's
+✔ a native step stopped by its own time limit is the machine's, not the change's
+✔ an app is used only when it was built from these inputs
+✔ the flows in e2e/release run on Release, the rest on Debug; none given is both sets
+✔ a Release bundle for the local server passes
+✔ a Release bundle that could reach another API is refused
+✔ a device log that says Meta's SDK was not started on the simulator passes
+✔ JS's warning alone is not the module's line: a phone's log does not keep it (T-440)
+✔ a device log that does not say so, says it started, or names a host of Meta's is a failure
+✔ a run whose device log showed Meta's SDK ends 1, whatever the machine does after
+✔ the generated app target compiles the attribution module once
+✔ the module sets the value "installed", the window left open
+✔ once per install: no call after iOS took the value, or after Meta's SDK registered the install
+✔ the module writes the outcome into the device log itself: taken, kept, or the error
+✔ nothing else is asked of iOS: no ad network list, no tracking prompt
+✔ the app asks once, as it loads, and starts Meta's SDK only after the answer
+✔ the Podfile has FBSDKCoreKit alone, at 18.0.3 exactly, from CocoaPods' trunk
+✔ the Podfile checks Meta's device frameworks for arm64e in post_install, and edits none
+✔ pod install goes on when the three device frameworks are arm64 only
+✔ pod install stops when a device framework has an arm64e slice, whichever of the three
+✔ pod install stops when the check has nothing to read: a framework is not where it looks
+✔ Info.plist names the app to Meta and asks for the install and the launch only
+✔ nothing the events do not need: no fb… scheme, no query schemes, no ad network list, no tracking prompt
+✔ the generated app target compiles the module and its storefront file, each once
+✔ the SDK is started in one place, and only past the refusals
+✔ the storefront is asked the way that waits for iOS, off the main thread, for ten seconds at most
+✔ the Swift file compiles for iOS 15.1, and the module declares it as the compiler gives it to Objective-C
+✔ the storefront is used for the decision alone: not kept, not logged, not sent
+✔ the module writes the outcome of the launch into the device log itself
+✔ nothing about the person goes to the SDK: no user id, no user data, no events of the app's own
+✔ the app's own privacy manifest says nothing of the SDK's: FBSDKCoreKit brings its own
+ℹ tests 32
+ℹ pass 32
+ℹ fail 0
+ℹ skipped 0
+
+$ npx jest src/shared/services/__tests__/metaSdk.test.ts src/shared/services/__tests__/attribution.test.ts --selectProjects frontend --silent
+PASS frontend src/shared/services/__tests__/attribution.test.ts
+PASS frontend src/shared/services/__tests__/metaSdk.test.ts
+Test Suites: 2 passed, 2 total
+Tests:       57 passed, 57 total
+
+$ npm run type-check          tsc --noEmit: no output
+$ npm run check:dead          knip, twice: no output
+$ npm run lint                685 problems (0 errors, 685 warnings)
+$ npm run check:secrets       {"summary":"pass","mode":"worktree","files":2932,"findings":0,"errors":0}

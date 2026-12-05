@@ -14,11 +14,14 @@ import { startMetaSdk } from './metaSdk';
  * has registered the install itself (T-435). Nothing is sent by this call and
  * nothing about the phone is read.
  *
- * Every outcome on iOS is logged: taken now, or kept from before — debug;
- * refused, or the native module missing from the build — warn, which Release
- * keeps too. A module that never registered would otherwise mean no postbacks
- * at all, and nobody would know. Off iOS there is nothing to call and nothing
- * is logged.
+ * Every outcome on iOS is logged twice. By the native module, in the device
+ * log — taken, kept, or iOS's error: that is what a phone shows (T-440). And
+ * here: taken now, or kept from before — debug; refused, or the native module
+ * missing from the build — warn. These are for Metro and a simulator's log
+ * stream: on a phone a Release build's warning was in neither the collected
+ * device log nor the launch console, so a module that never registered shows
+ * there as no `[Attribution]` line at all. Off iOS there is nothing to call
+ * and nothing is logged.
  *
  * Never throws: a failure is only logged, and the next launch tries again.
  */

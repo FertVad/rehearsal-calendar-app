@@ -41,7 +41,7 @@ export interface MetaSdkFacts {
   device?: unknown;
   /** Info.plist has the app's Meta id and client token. */
   configured?: unknown;
-  /** The App Store storefront's country, alpha-3, or null when iOS does not know it. */
+  /** The App Store storefront's country, alpha-3, or null when iOS did not say it in the time the module waits. */
   storefront?: unknown;
 }
 
@@ -64,15 +64,35 @@ export function decideMetaSdkStart(facts: MetaSdkFacts): MetaSdkDecision {
 }
 
 interface NativeMeta {
+  /** Answers when iOS has said the storefront, or after the module's wait for it (ten seconds). */
   facts?: () => Promise<MetaSdkFacts | null>;
   start?: () => Promise<void>;
+  /** Writes "not started" and the reason into the device log. */
+  refused?: (why: MetaSdkRefusal | 'failed') => void;
+}
+
+/**
+ * The reason, for the device log (T-440). On a phone a Release build's
+ * logger.warn was in neither the collected log nor the launch console, so the
+ * native module writes the outcome itself: "started" from its own `start`,
+ * "not started" from here. A module that cannot is no reason not to decide.
+ */
+function tellDeviceLog(native: NativeMeta, why: MetaSdkRefusal | 'failed'): void {
+  try {
+    native.refused?.(why);
+  } catch {
+    // The warning below it is all there is.
+  }
 }
 
 /**
  * Decides, and starts the SDK if the decision is to. Every outcome on iOS is
- * a warning in the log, which Release keeps: started; not started, and why
- * (the storefront is not named — only "closed" or "unknown"); the native
- * module missing; a failure. Off iOS nothing is called and nothing logged.
+ * said twice: by the native module in the device log, which is what a phone
+ * shows, and as a warning here, which Metro and a simulator's log stream
+ * show: started; not started, and why (the storefront is not named — only
+ * "closed" or "unknown"); a failure — whose text stays here, the device log
+ * says "failed". The native module missing is a warning only. Off iOS nothing
+ * is called and nothing logged.
  *
  * Never throws: a launch that did not start it is made up by the next.
  */
@@ -86,12 +106,14 @@ export async function startMetaSdk(): Promise<void> {
   try {
     const decision = decideMetaSdkStart((await native.facts()) ?? {});
     if (!decision.start) {
+      tellDeviceLog(native, decision.why);
       logger.warn(`[Meta] the SDK is not started: ${decision.why}`);
       return;
     }
     await native.start();
     logger.warn('[Meta] the SDK is started');
   } catch (error) {
+    tellDeviceLog(native, 'failed');
     logger.warn('[Meta] the SDK is not started:', error);
   }
 }

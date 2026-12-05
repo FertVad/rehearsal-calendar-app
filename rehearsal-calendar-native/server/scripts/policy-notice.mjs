@@ -1,12 +1,13 @@
 /**
  * Emails the notice of a material change to the privacy policy (T-436: Meta's
  * SDK, from 1.0.3) to every account, once. The text is policyChangeMessage in
- * services/email/messages.js; who gets it, what "once" rests on and what a
+ * services/email/messages.js — a short one: that the policy was updated, and
+ * the link to it (T-443); who gets it, what "once" rests on and what a
  * failed send comes to are in services/email/policyNotice.js.
  *
  * ONLY THE OWNER RUNS --send, or the monitor on the owner's word: it writes to
- * real people, and a sent email cannot be taken back. After the policy is on
- * the site and before 1.0.3 is released.
+ * real people, and a sent email cannot be taken back. The policy is on the
+ * site, and 1.0.3 was released on 04.12.2026, before the notice went out.
  *
  *   --dry                      counts the accounts by language; sends nothing
  *   --send --ledger <path>     sends to each account not yet in the ledger

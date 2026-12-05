@@ -68,18 +68,30 @@ test('once per install: no call after iOS took the value, or after Meta\'s SDK r
   // One guard, before any SKAdNetwork call: a second ask in the same launch,
   // our mark, the SDK's mark — each answers "kept" and calls nothing.
   assert.ok(/dispatch_once\(&once/.test(install), 'once per launch as well');
-  const guard = install.search(/if \(!first \|\| \[defaults boolForKey:kRegistered\] \|\| \[defaults boolForKey:kMetaRegistered\]\) \{\s*resolve\(@"kept"\);\s*return;\s*\}/);
+  const guard = install.search(/if \(!first \|\| \[defaults boolForKey:kRegistered\] \|\| \[defaults boolForKey:kMetaRegistered\]\) \{\s*(?:NSLog\([^;]*\);\s*)?resolve\(@"kept"\);\s*return;\s*\}/);
   assert.ok(guard > 0, 'the guard reads both marks');
   assert.ok(guard < install.indexOf('[SKAdNetwork'), 'the guard comes before the calls');
   assert.match(install, /NSUserDefaults \*defaults = NSUserDefaults\.standardUserDefaults;/);
   // Our mark is written in one place: when iOS answered without an error. A
   // refused call leaves it unwritten, and the next launch asks again.
   assert.equal(count(code, /setBool:YES forKey:kRegistered/g), 1);
-  assert.match(install, /if \(error\) \{\s*reject\(@"attribution", error\.localizedDescription, error\);\s*\} else \{\s*\[defaults setBool:YES forKey:kRegistered\];\s*resolve\(@"taken"\);\s*\}/);
+  assert.match(install, /if \(error\) \{\s*(?:NSLog\([^;]*\);\s*)?reject\(@"attribution", error\.localizedDescription, error\);\s*\} else \{\s*\[defaults setBool:YES forKey:kRegistered\];\s*(?:NSLog\([^;]*\);\s*)?resolve\(@"taken"\);\s*\}/);
   // iOS 15.1 to 15.3 reports no error: the same path.
   assert.match(install, /\[SKAdNetwork registerAppForAdNetworkAttribution\];\s*#pragma clang diagnostic pop\s*done\(nil\);/);
   // The module never writes or clears the SDK's mark.
   assert.equal(count(code, /kMetaRegistered/g), 2);
+});
+
+// T-440: on a phone a Release build's logger.debug is dropped and its
+// logger.warn is in neither the collected device log nor the launch console,
+// so the module says the outcome itself: taken, kept, or iOS's error.
+test('the module writes the outcome into the device log itself: taken, kept, or the error', () => {
+  const code = fs.readFileSync(path.join(ios, 'Rehearsly', FILE), 'utf8').replace(/\/\/.*$/gm, '');
+  const install = code.slice(code.indexOf('RCT_EXPORT_METHOD(install'));
+  assert.match(install, /\{\s*NSLog\(@"\[Attribution\] the install conversion value is kept: %@",\s*!first \? @"asked before in this launch" : \[defaults boolForKey:kRegistered\] \? @"registered before" : @"Meta's SDK registered the install"\);\s*resolve\(@"kept"\);/);
+  assert.match(install, /if \(error\) \{\s*NSLog\(@"\[Attribution\] the install conversion value was not taken: %@ \(%@ %ld\)", error\.localizedDescription, error\.domain, \(long\)error\.code\);\s*reject\(/);
+  assert.match(install, /\[defaults setBool:YES forKey:kRegistered\];\s*NSLog\(@"\[Attribution\] the install conversion value was taken"\);\s*resolve\(@"taken"\);/);
+  assert.equal(count(code, /NSLog\(/g), 3);
 });
 
 test('nothing else is asked of iOS: no ad network list, no tracking prompt', () => {

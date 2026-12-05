@@ -36,6 +36,12 @@
 // So the install is registered whether or not Meta's server lets the SDK do
 // it, in every country and where the SDK is not started at all, and no call
 // from here comes after a value of the SDK's.
+//
+// The device log (T-440). Each outcome is written here, with NSLog: taken,
+// kept (and why no call was made), or iOS's error. JS logs them too, but a
+// Release build drops logger.debug, and on a phone its logger.warn was in
+// neither the collected device log nor the launch console (React Native
+// writes it with os_log at the info level, and never to stderr).
 
 #import <Foundation/Foundation.h>
 #import <StoreKit/StoreKit.h>
@@ -74,14 +80,18 @@ RCT_EXPORT_METHOD(install : (RCTPromiseResolveBlock)resolve reject : (RCTPromise
   });
   NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
   if (!first || [defaults boolForKey:kRegistered] || [defaults boolForKey:kMetaRegistered]) {
+    NSLog(@"[Attribution] the install conversion value is kept: %@",
+          !first ? @"asked before in this launch" : [defaults boolForKey:kRegistered] ? @"registered before" : @"Meta's SDK registered the install");
     resolve(@"kept");
     return;
   }
   void (^done)(NSError *) = ^(NSError *error) {
     if (error) {
+      NSLog(@"[Attribution] the install conversion value was not taken: %@ (%@ %ld)", error.localizedDescription, error.domain, (long)error.code);
       reject(@"attribution", error.localizedDescription, error);
     } else {
       [defaults setBool:YES forKey:kRegistered];
+      NSLog(@"[Attribution] the install conversion value was taken");
       resolve(@"taken");
     }
   };

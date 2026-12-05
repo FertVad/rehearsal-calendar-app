@@ -70,7 +70,7 @@ describe('decideMetaSdkStart', () => {
 describe('startMetaSdk', () => {
   let warn: jest.SpyInstance;
   const native = (facts: unknown) => {
-    const module = { facts: jest.fn().mockResolvedValue(facts), start: jest.fn().mockResolvedValue(null) };
+    const module = { facts: jest.fn().mockResolvedValue(facts), start: jest.fn().mockResolvedValue(null), refused: jest.fn() };
     modules.RehearslyMeta = module;
     return module;
   };
@@ -91,6 +91,8 @@ describe('startMetaSdk', () => {
     expect(module.start).toHaveBeenCalledTimes(1);
     expect(module.start).toHaveBeenCalledWith();
     expect(warn).toHaveBeenCalledWith('[Meta] the SDK is started');
+    // The module writes "started" into the device log itself.
+    expect(module.refused).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -107,12 +109,17 @@ describe('startMetaSdk', () => {
     expect(module.facts).toHaveBeenCalledTimes(1);
     expect(module.start).not.toHaveBeenCalled();
     expect(warn).toHaveBeenCalledWith(`[Meta] the SDK is not started: ${why}`);
+    // T-440: a Release build's warn does not reach a phone's log; the module
+    // is told the reason and writes it there.
+    expect(module.refused).toHaveBeenCalledTimes(1);
+    expect(module.refused).toHaveBeenCalledWith(why);
   });
 
-  it('does not name the storefront in the log', async () => {
-    native(phone('DEU'));
+  it('does not name the storefront in the log, JS\'s or the module\'s', async () => {
+    const module = native(phone('DEU'));
     await startMetaSdk();
     expect(JSON.stringify(warn.mock.calls)).not.toMatch(/DEU/);
+    expect(JSON.stringify(module.refused.mock.calls)).toBe('[["storefront closed"]]');
   });
 
   it('logs a failure of the facts or of the start and resolves', async () => {
@@ -121,11 +128,27 @@ describe('startMetaSdk', () => {
     await expect(startMetaSdk()).resolves.toBeUndefined();
     expect(module.start).not.toHaveBeenCalled();
     expect(warn).toHaveBeenCalledWith('[Meta] the SDK is not started:', expect.any(Error));
+    // The error's text stays in JS: the device log gets "failed".
+    expect(module.refused.mock.calls).toEqual([['failed']]);
 
     module.start.mockRejectedValueOnce(new Error('refused'));
     await expect(startMetaSdk()).resolves.toBeUndefined();
     expect(warn).toHaveBeenLastCalledWith('[Meta] the SDK is not started:', expect.any(Error));
     expect(warn).not.toHaveBeenCalledWith('[Meta] the SDK is started');
+    expect(module.refused.mock.calls).toEqual([['failed'], ['failed']]);
+  });
+
+  it('decides and starts all the same when the module cannot write the reason', async () => {
+    const module = native(phone('DEU'));
+    module.refused.mockImplementation(() => { throw new Error('no such method'); });
+    await expect(startMetaSdk()).resolves.toBeUndefined();
+    expect(module.start).not.toHaveBeenCalled();
+    delete (module as { refused?: unknown }).refused;
+    await expect(startMetaSdk()).resolves.toBeUndefined();
+    expect(module.start).not.toHaveBeenCalled();
+    module.facts.mockResolvedValue(phone('ISR'));
+    await expect(startMetaSdk()).resolves.toBeUndefined();
+    expect(module.start).toHaveBeenCalledTimes(1);
   });
 
   it('warns on iOS when the native module is missing', async () => {

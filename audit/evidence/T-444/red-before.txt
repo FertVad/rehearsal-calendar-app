@@ -1,0 +1,107 @@
+T-444 — red before: this task's tests on the code of e2692894
+==============================================================
+
+The tests are this task's (the working tree's __tests__), the code is the base's:
+services/admin/analytics.js, services/admin/usage.js, routes/admin.js and
+public/admin/dashboard.js|css were not yet touched when these ran. Node v26.13.0.
+
+1. The route and `summary` (jest, SQLite fixture with 016's own DDL)
+
+$ cd rehearsal-calendar-native/server && NODE_OPTIONS=--experimental-vm-modules npx jest \
+    __tests__/routes/adminUsage.test.js __tests__/routes/adminStats.test.js \
+    __tests__/routes/adminAnalytics.test.js __tests__/routes/adminOwner.test.js --verbose
+
+FAIL __tests__/routes/adminStats.test.js
+  ✕ counts use — the days in the app — and no sign-ins
+    Expected: {"day": {"people": 1, "rate": 25}, "full": true, "month": {"people": 2, "rate": 50}, "recorded": true, "since": "2026-10-26"}
+    Received: undefined
+FAIL __tests__/routes/adminOwner.test.js
+    ✕ off: every figure as before, the owner and their project in them
+    ✕ on: neither the owner nor their project; their project's member stays
+    ✓ on, with the service accounts shown: the owner still out of the users table
+    ✕ without ADMIN_OWNER_EMAILS: owner=1 answers as without it, and says so
+    ✓ refuses anything but 0 or 1
+    TypeError: Cannot read properties of undefined (reading 'day')      (three times: stats.body.active)
+FAIL __tests__/routes/adminUsage.test.js
+    ✓ active today, in 7 and in 30 days, by each person's own date; service accounts nowhere
+    ✕ the cards: DAU and MAU, people and their share of the card's users — the usage section's own figures
+    ✕ the cards take the filters of the card "Пользователи": source, language, without the app owner
+    ✕ MAU is 30 dates of the person's own, today included
+    ✕ MAU says since when days are recorded, and is full only once every zone's 30 dates are
+    ✓ retention by registration week: day 1, 7 and 30, only days that are over and recorded
+    ✓ builds among the people active in 30 days: each one's latest named build
+    ✓ each project's invitation from page to join, in the period, without the demo troupe
+    ✓ the users table has the last day in the app
+    ✓ opening the admin deletes what is older than 13 months
+    ✕ the figures of use say there is no data, not zeros; the rest still answers
+    ✕ another failure is a failure, not "no data"
+    Expected: {"day": {"people": 1, "rate": 25}, "full": false, "month": {"people": 3, "rate": 75}, "recorded": true, "since": "2026-11-06"}
+    Received: undefined
+    TypeError: Cannot read properties of undefined (reading 'day')
+    TypeError: Cannot read properties of undefined (reading 'month')
+    TypeError: Cannot destructure property 'since' of '(intermediate value).body.active' as it is undefined.
+    Expected: {"recorded": false}
+    Received: undefined
+    expected 500 "Internal Server Error", got 200 "OK"
+FAIL __tests__/routes/adminAnalytics.test.js
+    ✕ count in no figure: both domains and the listed addresses
+    Expected path: not "signIns"
+    Received value: {"notInLast30Days": 2, "rate": 28.6}
+    (its other 23 tests pass)
+Test Suites: 4 failed, 4 total
+Tests:       11 failed, 31 passed, 42 total
+
+What each stops at: the old answer has `signIns` and no `active`, so every new
+check of DAU and MAU reads `undefined`; "another failure" stops because the old
+cards never read 016's days, so a broken days table could not fail them.
+
+2. The page (Playwright, the real document and assets, synthetic API answers)
+
+$ cd rehearsal-calendar-native/server && node scripts/test.mjs dashboard
+
+✖ untrusted admin API values remain literal text, even without CSP
+    card values: actual [], expected the five literal values
+✔ production CSP loads admin assets, blocks inline execution and preserves per-response nonces
+✖ the cards DAU and MAU: people, their share of the users, and "no data" without migration 016
+    card labels: actual [], expected [ 'Пользователи', 'DAU', 'MAU', 'Проекты', 'Репетиции' ]
+✔ use of the app shows its figures, or "no data" without migration 016
+✔ the filters reach every statistics request, and the service switch only the users table
+✔ dates and the test cohort: the switch locks the source, wrong dates ask nothing, the choice survives a reload
+✔ the owner switch: off by default, reaches every statistics request, survives a reload, unavailable without the variable
+✖ login, pagination, status, refresh, empty states and logout work under production CSP
+    card values: actual [], expected [ '61', '6', '31', '2', '4' ]
+✔ 401 returns to login and removes the stored credential
+✔ the login screen and each of its messages are in Russian, never the server's text
+✖ the dashboard with data: Russian words, codes named, dates, decimals and units          TimeoutError
+✖ loading, failure, stale data and the status messages are in Russian                      TimeoutError
+✖ the organiser funnel: its columns, shares of those who created a project, …              TimeoutError
+✖ nobody registered in the period: the devices line is one "—", not "0 из 0 (—)"           TimeoutError
+✖ at 1440 px every table of the dashboard fits without scrolling sideways                  TimeoutError
+✖ at 1280 px every table of the dashboard fits without scrolling sideways                  TimeoutError
+✖ at 390 px the page itself does not scroll sideways; wide tables scroll in their wrappers TimeoutError
+✔ (three cleanup regressions)
+ℹ tests 20   ℹ pass 10   ℹ fail 10
+
+$ node scripts/test.mjs admin-errors
+✖ each section recovers from an initial failure through its own Retry button
+✖ network, non-JSON, invalid JSON and malformed successful GET responses show retryable errors
+✖ failed refresh preserves each confirmed section, labels it stale and retries only that section
+✖ late prior-session 401 cannot clear a new login even when it reuses the identical token
+✖ real cross-tab logout and login clear old data while preserving the new shared session and ignoring old replies
+ℹ tests 18   ℹ pass 13   ℹ fail 5
+
+What these stop at: the fixtures now answer /admin/api/stats as the new server
+does (`active`, no `signIns`). The old page takes that for a malformed answer
+and shows the cards' error instead of the cards — so there are no cards to read
+(the three assertions above), and the seven tests of the Russian suite time out
+in their sign-in helper, which waits until every section has drawn. Only "the
+cards DAU and MAU" is a test of the new cards themselves; the other nine are
+existing tests that the old page fails for that one reason.
+
+Not shown red: the three PostgreSQL probes (t294Usage, t293Admin, r2SchemaHttp)
+were changed with the code and run only after it (green-after.txt).
+
+A first run of the dashboard suite, before the one above, failed at load: my
+own edit had duplicated a part of adminDashboard.browser.test.mjs
+("Identifier 'usageBody' has already been declared"). That was the test file,
+not the page; it was repaired and the run above is the one that counts.

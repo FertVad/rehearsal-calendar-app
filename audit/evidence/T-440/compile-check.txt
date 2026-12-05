@@ -1,0 +1,20 @@
+T-440 — 02.12.2026, from rehearsal-calendar-native
+(what it asks of which compiler, and what it does not show: the head of compile-check.mjs)
+
+$ node ../audit/evidence/T-440/compile-check.mjs
+ok   clang -fsyntax-only RehearslyMeta.m, simulator, Debug
+ok   clang -fsyntax-only RehearslyAttribution.m, simulator, Debug
+ok   clang -fsyntax-only RehearslyMeta.m, simulator, Release
+ok   clang -fsyntax-only RehearslyAttribution.m, simulator, Release
+ok   swiftc: RehearslyStorefront.swift to an object, arm64-apple-ios15.1 (a device)
+ok   clang: the caller, with RehearslyMeta.m's declaration, to an object
+ok   swiftc: both linked into one binary — the class and the selector are found
+ok   nm: the Objective-C class symbol in the Swift object
+ok   the Swift object defines _OBJC_CLASS_$_RehearslyStorefront
+ok   swiftc: RehearslyStorefront.swift with a caller, for this Mac
+ok   the wait of 2 s, run on this Mac: one answer
+answered after 2.2 s; on the main thread: false; a storefront: false
+answers in 4 s: 1
+RESULT: all compiled
+
+(an earlier run of the same: "answered after 2.0 s")

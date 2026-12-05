@@ -194,8 +194,9 @@ describe('service accounts', () => {
     expect(body.users).toEqual({ total: 7, newThisWeek: 1, newThisMonth: 5 });
     // Demo Hamlet goes (its owner is on rehearsly.me); the listed owner's troupe stays.
     expect(body.usage).toEqual({ projects: 3, rehearsals: 4 });
-    // Registered 60 and 200 days ago and never signed in.
-    expect(body.signIns).toEqual({ notInLast30Days: 2, rate: 28.6 });
+    // T-444: no figure of sign-ins; this fixture is without 016, so DAU and MAU have no data.
+    expect(body).not.toHaveProperty('signIns');
+    expect(body.active).toEqual({ recorded: false });
   });
 
   test('an address counts again once it is no longer listed', async () => {

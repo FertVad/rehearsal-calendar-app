@@ -80,7 +80,7 @@ async function fixture(t, { plans = {}, ignoreAbort = false } = {}) {
     req.body.password === PASSWORD ? { token: TOKEN } : { error: 'Wrong password' }));
   app.get('/admin/api/stats', reply('stats', () => ({
     users: { total: state.label === 'Original' ? 61 : 99, newThisWeek: 3, newThisMonth: 5 },
-    signIns: { rate: 10, notInLast30Days: 6 },
+    active: { recorded: true, since: '2026-11-06', full: false, day: { people: 6, rate: 9.8 }, month: { people: 31, rate: 50.8 } },
     usage: { projects: 2, rehearsals: 4 },
   })));
   app.get('/admin/api/users', reply('users', req => {
@@ -292,7 +292,7 @@ test('network, non-JSON, invalid JSON and malformed successful GET responses sho
     assert.equal(state.count('stats'), 1);
     assert.equal(await page.locator('#stats-cards .card-value').count(), 0);
     await retrySection(page, 'stats');
-    assert.deepEqual(await page.locator('#stats-cards .card-value').allTextContents(), ['61', '10\u00a0%', '2', '4']);
+    assert.deepEqual(await page.locator('#stats-cards .card-value').allTextContents(), ['61', '6', '31', '2', '4']);
   }
 });
 
@@ -492,7 +492,7 @@ test('late prior-session 401 cannot clear a new login even when it reuses the id
   await settleResponse(await late);
   assert.equal(await page.evaluate(() => localStorage.getItem('admin_token')), TOKEN);
   assert.equal(await page.locator('#dashboard').isVisible(), true);
-  assert.deepEqual(await page.locator('#stats-cards .card-value').allTextContents(), ['99', '10\u00a0%', '2', '4']);
+  assert.deepEqual(await page.locator('#stats-cards .card-value').allTextContents(), ['99', '6', '31', '2', '4']);
 });
 
 test('a late prior-session PATCH acknowledgement cannot start a refresh in the new session', async t => {
@@ -604,7 +604,7 @@ test('real cross-tab logout and login clear old data while preserving the new sh
     assert.equal(await currentPage.locator('#dashboard').isVisible(), true);
     assert.equal(await currentPage.locator('#users-body').getByText('Original User 1', { exact: true }).count(), 0);
     assert.equal(await currentPage.locator('#users-body').getByText('New Session User 1', { exact: true }).count(), 1);
-    assert.deepEqual(await currentPage.locator('#stats-cards .card-value').allTextContents(), ['99', '10\u00a0%', '2', '4']);
+    assert.deepEqual(await currentPage.locator('#stats-cards .card-value').allTextContents(), ['99', '6', '31', '2', '4']);
   }
   assert.equal(state.count('login'), 2, 'The second tab reuses the first login, then performs the new login through UI');
   assert.deepEqual(await otherPage.evaluate(() => window.h04CspViolations), []);

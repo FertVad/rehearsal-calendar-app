@@ -13,7 +13,9 @@ const NB = ' ';
 // Words a Russian page keeps in Latin letters: names, a unit of the API, variable
 // names and domains, and the "N" of «Последние N дней».
 const ALLOWED = ['ADMIN_SERVICE_EMAILS', 'ADMIN_OWNER_EMAILS', 'MIN_IOS_BUILD', 'ADMIN_PASSWORD_HASH', 'ADMIN_PASSWORD',
-  'demo.rehearsly.me', 'rehearsly.me', 'Rehearsly', 'Apple', 'Google', 'UTC', 'push', 'N'];
+  'demo.rehearsly.me', 'rehearsly.me', 'Rehearsly', 'Apple', 'Google', 'UTC', 'push', 'N',
+  // T-444: the owner's own names of the two cards.
+  'DAU', 'MAU'];
 // The fixture's stored values that stay as they are: addresses, a screen's
 // name, language and zone codes, and a type the page has no name for.
 const DATA = ['maria@example.test', 'olga@example.test', 'service@rehearsly.me', 'future_kind', 'Profile',
@@ -128,7 +130,19 @@ test('the dashboard with data: Russian words, codes named, dates, decimals and u
   assert.equal(await page.locator('.header h1').textContent(), 'Админка Rehearsly');
 
   // Cards: a decimal comma and a no-break space before the percent sign.
-  assert.deepEqual(await page.locator('.card-value').allTextContents(), ['12', `40,5${NB}%`, '2', '4']);
+  assert.deepEqual(await page.locator('.card-value').allTextContents(), ['12', '1', '5', '2', '4']);
+  assert.deepEqual(await page.locator('#stats-cards .card-share').allTextContents(),
+    [`8,3${NB}% пользователей`, `41,7${NB}% пользователей`]);
+  // T-445: the notes of DAU and MAU are the native editor's, character for character.
+  assert.deepEqual(await page.locator('#stats-cards .card', { has: page.locator('.card-share') }).locator('.note').allTextContents(), [
+    'Люди из карточки «Пользователи», которые сегодня по своему часовому поясу открывали приложение, '
+      // note() sets a no-break space before the dash, as in every note of the page.
+      + `то есть в их сессии был хотя бы один запрос к серверу. Доля${NB}— от числа в карточке «Пользователи». `
+      + 'Это то же число, что и «Активных сегодня» в разделе «Использование приложения».',
+    'Люди из карточки «Пользователи», которые хотя бы раз открывали приложение за последние 30 календарных дней '
+      + `по своему часовому поясу, включая сегодня. Доля${NB}— от числа в карточке «Пользователи». `
+      + 'Дни в приложении записываются с 10.09.2026. '
+      + `Пока с этой даты не прошло 30${NB}дней, MAU неполный: в нём только те, кто открывал приложение начиная с неё.`]);
   assert.equal(await page.locator('#stats-cards .card-sub').first().textContent(), `+1 за 7${NB}дней, +3 за 30${NB}дней`);
 
   // Users: a date without a time is the date in the string, wherever the browser is.

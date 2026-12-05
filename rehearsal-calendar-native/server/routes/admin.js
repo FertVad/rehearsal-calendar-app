@@ -33,8 +33,8 @@ function filtersOf(req, res) {
 }
 
 // The cards: as of now, real people only — service accounts never count (T-293).
-// Who has not signed in for 30 days is all the sign-in figure can say: a
-// session renews itself without one (H03). Use is in /api/analytics (T-294).
+// DAU and MAU are the days in the app (016), not sign-ins: a session renews
+// itself without one (H03, T-444); `active.recorded` is false without 016.
 router.get('/api/stats', requireAdmin, asyncHandler(async (req, res) => {
   try {
     const filters = filtersOf(req, res);

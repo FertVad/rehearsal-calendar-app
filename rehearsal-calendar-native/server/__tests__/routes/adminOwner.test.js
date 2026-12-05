@@ -150,6 +150,10 @@ async function answers(query = '') {
     get(`/admin/api/analytics${query}`).expect(200),
     get(`/admin/api/users${query}`).expect(200),
   ]);
+  // T-444: the cards DAU and MAU are the usage section's count, of the card's users.
+  const { active } = analytics.body.usage;
+  expect([stats.body.active.day.people, stats.body.active.month.people, stats.body.users.total])
+    .toEqual([active.day, active.month, active.of]);
   return { stats: stats.body, analytics: analytics.body, users: users.body };
 }
 

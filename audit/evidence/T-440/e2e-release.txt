@@ -1,0 +1,31 @@
+T-440 — 02.12.2026, from rehearsal-calendar-native
+
+$ npm run e2e -- e2e/release/01-launch.yaml          (timeout 600000)
+
+Run twice; both were stopped by the session's ten-minute limit on a command
+(exit 143), inside `pod install` of the project made anew for the changed
+plugin. Not a result of the flow, and not of the change: the whole app was
+not built here, and the simulator's device log with the module's line
+"[Meta] the SDK is not started: simulator" was not seen.
+
+The end of e2e/out/prepare.log of the second run (19:37):
+
+  [ReactNativeCore] Using tarball from URL: https://repo1.maven.org/maven2/com/facebook/react/react-native-artifacts/0.81.5/react-native-artifacts-0.81.5-reactnative-core-debug.tar.gz
+  … 20 78.5M   20 16.0M    0     0  82324      0  0:16:39  0:03:23  0:13:16 95534
+  [!] Invalid `Podfile` file: SIGTERM.
+   #  from …/rehearsal-calendar-native/e2e/.native/ios/Podfile:49
+   >    use_react_native!(
+
+78.5 MB at about 80 KB/s is some 16 minutes for this one archive (the first
+run: about 60 KB/s). T-435 met the same on this Mac
+(audit/evidence/T-435/e2e-release.txt).
+
+What stands in for it here: compile-check.txt (both modules through clang,
+the Swift file through swiftc for a device, linked against the module's
+declaration of it), and the plugin's test that runs `expo prebuild` and
+swiftc. What does not: the link of the whole app, and the run on a simulator
+— the supervisor's e2e, whose flow e2e/release/01-launch.yaml now fails
+unless the module's own line is in the Release app's device log.
+
+After these runs e2e/.native holds the new project without its Pods; the
+next run makes them.

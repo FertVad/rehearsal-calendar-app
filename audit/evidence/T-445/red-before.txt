@@ -1,0 +1,65 @@
+T-445 — red before: this task's tests on the page of 3edc3571
+============================================================
+
+The tests are this task's (adminDashboard.browser.test.mjs and
+adminRussian.browser.test.mjs of the working tree); public/admin/dashboard.js
+is the base's in run 1. Node v26.13.0. Playwright, the real document and
+assets, synthetic API answers.
+
+Run 1 — the page untouched
+
+$ cd rehearsal-calendar-native/server && node scripts/test.mjs dashboard
+
+✖ the cards DAU and MAU: people, their share of the users, and "no data" without migration 016
+    + actual   'Доля от пользователей: 9,8 %'
+    - expected '9,8 % пользователей'
+✖ the dashboard with data: Russian words, codes named, dates, decimals and units
+    + actual   [ 'Доля от пользователей: 8,3 %', 'Доля от пользователей: 41,7 %' ]
+    - expected [ '8,3 % пользователей', '41,7 % пользователей' ]
+ℹ tests 20   ℹ pass 18   ℹ fail 2
+
+Both stop at the line under the figure, so this run does not show the checks
+of the notes, which come after it.
+
+Run 2 — only the line under the figure changed in dashboard.js
+(`percent(rate) + ' пользователей'`), the notes still T-444's
+
+$ node scripts/test.mjs dashboard
+
+✖ the cards DAU and MAU: people, their share of the users, and "no data" without migration 016
+    + actual   'Люди из карточки «Пользователи», которые сегодня — по дате в их часовом поясе — открывали
+                приложение, то есть в их сессии был хоть один запрос. Доля — от числа в карточке
+                «Пользователи». Это то же число, что «Активных сегодня» в разделе «Использование приложения».'
+    - expected 'Люди из карточки «Пользователи», которые сегодня по своему часовому поясу открывали
+                приложение, то есть в их сессии был хотя бы один запрос к серверу. Доля — от числа в
+                карточке «Пользователи». Это то же число, что и «Активных сегодня» в разделе
+                «Использование приложения».'
+✖ the dashboard with data: Russian words, codes named, dates, decimals and units
+    + actual   [ (the DAU note above),
+                 'Люди из карточки «Пользователи», которые открывали приложение хотя бы в одну из
+                  последних 30 календарных дат в их часовом поясе, считая сегодняшнюю. Доля — от числа в
+                  карточке «Пользователи». Дни в приложении записываются с 10.09.2026. Пока записи нет
+                  30 дней, MAU неполный: в нём только те, кто открывал приложение начиная с этой даты.' ]
+    - expected [ (the editor's DAU note),
+                 'Люди из карточки «Пользователи», которые хотя бы раз открывали приложение за последние
+                  30 календарных дней по своему часовому поясу, включая сегодня. Доля — от числа в
+                  карточке «Пользователи». Дни в приложении записываются с 10.09.2026. Пока с этой даты
+                  не прошло 30 дней, MAU неполный: в нём только те, кто открывал приложение начиная с неё.' ]
+ℹ tests 20   ℹ pass 18   ℹ fail 2
+
+(The long lines are wrapped here; in the output each note is one line.)
+
+What is shown red: the line under the figure in both cards (both suites), the
+DAU note (both suites), the MAU note with the sentence "until 30 days" (the
+Russian suite, which compares both notes at once).
+
+Not shown red, each behind an assertion that failed first in the same test of
+the dashboard suite: the MAU note there, the MAU note once 30 days are
+recorded, and «Ещё не записано ни одного дня…» (016 applied, no day). They
+were first run on the finished page (green-after.txt).
+
+A run between 2 and the green one failed on my own expectation, not the page:
+the page's note() puts a no-break space before every dash («Доля —»), as in
+every note of the page since before this task, and my strings had a plain
+space there. The expectations were corrected to the no-break space; the
+page's rule was not touched.
