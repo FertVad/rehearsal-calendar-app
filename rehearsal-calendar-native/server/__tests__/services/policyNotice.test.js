@@ -244,6 +244,58 @@ describe('--send', () => {
   });
 });
 
+// T-442: on production the demo is not seed-demo.mjs's. App Review signs in as
+// review@rehearsly.me, and its cast is review+<name>@rehearsly.me — seven of the
+// 17 recipients of the dry run of 05.12.2026.
+describe('the App Review demo accounts', () => {
+  const REVIEW = [
+    'review@rehearsly.me',
+    'review+laura@rehearsly.me',
+    'review+marco.rossi@rehearsly.me',
+    // Any case: an address is kept as it was typed.
+    'Review@Rehearsly.me',
+    'REVIEW+Anna@REHEARSLY.ME',
+    'Pablo@Demo.Rehearsly.me',
+  ];
+  // Read by somebody: another mailbox of the domain, and what only looks like the demo.
+  const READ = [
+    'support@rehearsly.me',
+    'reviewer@rehearsly.me',
+    'preview@rehearsly.me',
+    'review.laura@rehearsly.me',
+    'review+laura@people.invalid',
+    'review@rehearsly.me.people.invalid',
+  ];
+
+  beforeEach(() => {
+    for (const email of [...REVIEW, ...READ]) {
+      const { lastInsertId } = db.run('INSERT INTO native_users (email, first_name, locale) VALUES (?, ?, ?)', [email, 'Someone', 'en']);
+      db.run(`INSERT INTO native_email_identities (user_id, email, status, verified_at, verified_by)
+        VALUES (?, ?, 'verified', '2026-11-01T00:00:00.000Z', 'code')`, [lastInsertId, email]);
+    }
+  });
+
+  test('--dry counts them as demo accounts, and the rest of the domain as recipients', async () => {
+    const { output, skipped } = await run(['--dry']);
+    expect(skipped).toEqual({ unconfirmed: 1, demo: 2 + REVIEW.length });
+    expect(output).toContain(`Recipients: ${7 + READ.length}`);
+    expect(output).toContain(`Not written to: ${3 + REVIEW.length} (address never confirmed: 1, demo accounts: ${2 + REVIEW.length})`);
+    expect(output).not.toContain('@');
+  });
+
+  test('--send writes to none of them, and to every other address', async () => {
+    const { output, skipped, complete } = await run(['--send', '--ledger', ledger]);
+    const written = capturedEmails.map((mail) => mail.to);
+    for (const email of REVIEW) expect(written).not.toContain(email);
+    expect([...written].sort()).toEqual([...WRITTEN_TO, ...READ].sort());
+    expect(skipped.demo).toBe(2 + REVIEW.length);
+    expect(complete).toBe(true);
+    expect(output).toContain(`demo accounts: ${2 + REVIEW.length})`);
+    // Nor are they in the ledger: a demo account is owed nothing.
+    expect(readFileSync(ledger, 'utf8').trim().split('\n')).toHaveLength(7 + READ.length);
+  });
+});
+
 describe('the notice', () => {
   const ACCOUNT = { en: 'your App Store account', ru: 'учётной записи App Store', es: 'tu cuenta de Apple', de: 'deines Apple Accounts' };
   const AVAILABILITY = { en: 'availability', ru: 'занятость', es: 'disponibilidad', de: 'Verfügbarkeit' };
