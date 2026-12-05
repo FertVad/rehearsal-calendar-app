@@ -132,6 +132,14 @@ export async function probeT294Usage({ connectionString, control, allowedPorts }
     assert.equal(analytics.status, 200);
     assert.equal(analytics.body.usage.recorded, true);
     assert.deepEqual(analytics.body.usage.active, { day: 3, week: 3, month: 3, of: 3 });
+    // T-444: the cards DAU and MAU are that count, read from PostgreSQL's date
+    // column; the days left after the purge are today's, so MAU is not full.
+    const cards = await call('GET', '/admin/api/stats', { token: admin });
+    assert.equal(cards.status, 200);
+    assert.deepEqual([cards.body.users.total, cards.body.active.recorded, cards.body.active.day, cards.body.active.month],
+      [3, true, { people: 3, rate: 100 }, { people: 3, rate: 100 }]);
+    assert.match(cards.body.active.since, /^\d{4}-\d{2}-\d{2}$/);
+    assert.equal(cards.body.active.full, false);
     assert.deepEqual(analytics.body.usage.builds, [{ build: 42, people: 1 }, { build: 41, people: 1 }, { build: null, people: 1 }]);
     assert.deepEqual(analytics.body.usage.invitations, [{ project: 'Hamlet', owner: 'Olga', pageOpens: 1, appOpens: 1, joins: 1 }]);
     assert.equal((await days()).length, 3, 'the 14-month-old day is gone');
@@ -141,7 +149,7 @@ export async function probeT294Usage({ connectionString, control, allowedPorts }
     assert.deepEqual(Object.fromEntries(users.body.users.map((user) => [user.email, user.lastAppDay])), {
       'olga@example.test': dateIn(Date.now(), 'America/Mazatlan'), 'ivan@example.test': dateIn(Date.now(), 'Europe/Berlin'),
       'anna@example.test': today() });
-    contracts.push('admin: active, builds, invitations and last day on PostgreSQL types; opening it deletes what is past 13 months');
+    contracts.push('admin: active, the cards DAU and MAU, builds, invitations and last day on PostgreSQL types; opening it deletes what is past 13 months');
 
     // Deleting an account deletes its days; deleting a project its counts.
     assert.equal((await call('DELETE', '/api/auth/me', { token: token(3) })).status, 200);
@@ -166,6 +174,11 @@ export async function probeT294Usage({ connectionString, control, allowedPorts }
     const without = await call('GET', '/admin/api/analytics', { token: admin });
     assert.equal(without.status, 200);
     assert.deepEqual(without.body.usage, { recorded: false });
+    // The cards too (T-444): PostgreSQL's 42P01 is "no data", and the other cards still answer.
+    const cardsWithout = await call('GET', '/admin/api/stats', { token: admin });
+    assert.equal(cardsWithout.status, 200);
+    assert.deepEqual(cardsWithout.body.active, { recorded: false });
+    assert.equal(cardsWithout.body.users.total, 2); // Anna's account was deleted above
     const listed = await call('GET', '/admin/api/users', { token: admin });
     assert.equal(listed.body.appDaysRecorded, false);
     contracts.push('without 016: requests, the page and a join work as before; the admin says there is no data');

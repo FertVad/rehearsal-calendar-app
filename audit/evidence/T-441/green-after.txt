@@ -1,0 +1,40 @@
+T-441, green after: on 05561f40.
+
+  node --test e2e/__tests__/artifacts.test.mjs e2e/__tests__/native.test.mjs
+
+✔ the three folders go to the cache and come back into a new Pods (173.782834ms)
+✔ an archive already in Pods is left as it is (32.727416ms)
+✔ a download cut off is not kept: the podspecs' temporary name, and whatever is not an archive's name (28.462042ms)
+✔ a file with an archive's name that is not a whole gzip is not kept: curl saves a server's error page too (44.831ms)
+✔ another version's archives are removed from the cache, and whatever else is in it (51.111292ms)
+✔ a second project downloads nothing: prebuild --clean removed Pods, and the archives are back before pod install (157.730875ms)
+✔ a pod install that fails does not lose what it downloaded: the next project fetches the rest only (151.551625ms)
+✔ another React Native: its archives are downloaded, the old ones leave the cache (244.289333ms)
+✔ the project is made anew when app.json, its plugins, the locales, the assets or the packages change — not the JS (63.616041ms)
+✔ node_modules not installed from package-lock.json is refused, not stamped as this commit's (23.952125ms)
+✔ a native step stopped by its own time limit is the machine's, not the change's (240.975625ms)
+✔ an app is used only when it was built from these inputs (8.948542ms)
+✔ the flows in e2e/release run on Release, the rest on Debug; none given is both sets (1.288208ms)
+✔ a Release bundle for the local server passes (1.919708ms)
+✔ a Release bundle that could reach another API is refused (1.634167ms)
+✔ a device log that says Meta's SDK was not started on the simulator passes (1.264333ms)
+✔ JS's warning alone is not the module's line: a phone's log does not keep it (T-440) (0.890708ms)
+✔ a device log that does not say so, says it started, or names a host of Meta's is a failure (0.879417ms)
+✔ a run whose device log showed Meta's SDK ends 1, whatever the machine does after (2.446709ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1174.916209
+
+npm run check:dead (knip, both passes): no findings.
+
+Not run by me: the whole npm test (Jest, PG), type-check, check:secrets — the
+change is in two .mjs files of e2e, the list of node tests in
+server/scripts/test.mjs, .gitignore and two documents; the supervisor runs
+them. `npx eslint` on the three .mjs files named directly reports no-undef for
+process, Buffer and console on lines old and new alike: these files are not
+in what npm run lint reads, and that was not changed.

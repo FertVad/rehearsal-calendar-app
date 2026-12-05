@@ -140,16 +140,18 @@ export async function probeT293Admin({ connectionString, control, allowedPorts }
     };
     contracts.push('the three statistics routes refuse without the admin token');
 
+    // T-444: 016 is applied and no day is written yet — DAU and MAU are nobody, not "no data".
+    const nobody = { recorded: true, since: null, full: false, day: { people: 0, rate: 0 }, month: { people: 0, rate: 0 } };
     const stats = await get('/admin/api/stats');
     assert.deepEqual(stats, { owner: { configured: false, excluded: false }, users: { total: 7, newThisWeek: 1, newThisMonth: 5 },
-      signIns: { notInLast30Days: 2, rate: 28.6 }, usage: { projects: 3, rehearsals: 4 } });
+      active: nobody, usage: { projects: 3, rehearsals: 4 } });
     contracts.push('cards: service accounts (both domains, ADMIN_SERVICE_EMAILS) and demo-owned projects count nowhere');
 
     // T-428: Olga as the app owner. owner=1 takes her and Hamlet out; Ivan and Anna, Hamlet's members, stay.
     assert.deepEqual(await get('/admin/api/stats?owner=1'), stats, 'without ADMIN_OWNER_EMAILS owner=1 changes nothing');
     process.env.ADMIN_OWNER_EMAILS = ' OLGA@example.test ';
     assert.deepEqual(await get('/admin/api/stats?owner=1'), { owner: { configured: true, excluded: true },
-      users: { total: 6, newThisWeek: 1, newThisMonth: 4 }, signIns: { notInLast30Days: 2, rate: 33.3 },
+      users: { total: 6, newThisWeek: 1, newThisMonth: 4 }, active: nobody,
       usage: { projects: 2, rehearsals: 1 } });
     const withoutOwner = await get('/admin/api/analytics?owner=1');
     assert.equal(withoutOwner.projects.some((project) => project.name === 'Hamlet'), false);

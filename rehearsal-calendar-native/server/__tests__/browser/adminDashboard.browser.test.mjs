@@ -83,14 +83,14 @@ async function fixture(t, { csp = true, payload = false, signedIn = true } = {})
   const diagnostic = stage => console.log(`[admin-browser] ${t.name}: ${stage}`);
   diagnostic('fixture: starting');
   const state = { empty: false, unauthorized: false, requests: [], statuses: new Map(), recorded: true,
-    ownerConfigured: true };
+    ownerConfigured: true, full: false };
   const stats = payload ? {
     users: { total: html, newThisWeek: svg, newThisMonth: link },
-    signIns: { rate: html, notInLast30Days: svg },
+    active: { recorded: true, since: html, full: false, day: { people: html, rate: svg }, month: { people: link, rate: html } },
     usage: { projects: html, rehearsals: link },
   } : {
     users: { total: 61, newThisWeek: 3, newThisMonth: 5 },
-    signIns: { rate: 10, notInLast30Days: 6 },
+    active: { recorded: true, since: '2026-11-06', full: false, day: { people: 6, rate: 9.8 }, month: { people: 31, rate: 50.8 } },
     usage: { projects: 2, rehearsals: 4 },
   };
   const users = payload ? [user] : Array.from({ length: 61 }, (_, i) => ({
@@ -123,7 +123,9 @@ async function fixture(t, { csp = true, payload = false, signedIn = true } = {})
   });
   // T-428: every statistics answer says whether ADMIN_OWNER_EMAILS is set.
   const owner = req => ({ configured: state.ownerConfigured, excluded: state.ownerConfigured && req.query.owner === '1' });
-  app.get('/admin/api/stats', (req, res) => res.json({ ...stats, owner: owner(req) }));
+  // T-444: DAU and MAU are read from 016's days, like the use of the app below.
+  app.get('/admin/api/stats', (req, res) => res.json({ ...stats, owner: owner(req),
+    active: state.recorded ? { ...stats.active, full: state.full, ...(state.noDay ? { since: null } : {}) } : { recorded: false } }));
   app.get('/admin/api/analytics', (req, res) => {
     if (state.refusal) return res.status(400).json(state.refusal);
     const body = { ...analyticsBody(payload, state.recorded), owner: owner(req) };
@@ -210,7 +212,7 @@ test('untrusted admin API values remain literal text, even without CSP', { timeo
   assert.equal(await page.locator('#bugs-body td').nth(0).textContent(), report.name);
   assert.equal(await page.locator('#bugs-body td').nth(1).textContent(), report.message);
   assert.equal(await page.locator('#bugs-body td').nth(2).textContent(), report.screen);
-  assert.deepEqual(await page.locator('.card-value').allTextContents(), [html, `${html}${NB}%`, html, link]);
+  assert.deepEqual(await page.locator('.card-value').allTextContents(), [html, html, link, html, link]);
   assert.equal(await page.locator('[onclick], [onerror], [onload], script:not([src])').count(), 0);
   const patched = page.waitForResponse(r => r.request().method() === 'PATCH');
   await page.locator('#bugs-body').getByRole('button', { name: 'Исправлена', exact: true }).click();
@@ -259,20 +261,71 @@ test('production CSP loads admin assets, blocks inline execution and preserves p
   assert.notEqual(nonce(nonceResponse.headers()['content-security-policy']), nonce(policy));
 });
 
-// The figure counts sign-ins: a session renews itself without one, so a user
-// who has not signed in for a month may be using the app every day. Its card
-// says what it counts and what it does not, rather than "churn" (H03).
-test('the sign-in figure is named for sign-ins, not churn or inactivity', { timeout: 30000 }, async t => {
-  const { page, errors } = await fixture(t);
+// T-444: the cards say who uses the app — DAU and MAU, from the days in the app
+// (016) — in place of "not signed in for 30 days": a session renews itself
+// without a sign-in, so that figure would have counted daily users as gone (H03).
+// Without 016 the two cards say there is no data, never 0.
+test('the cards DAU and MAU: people, their share of the users, and "no data" without migration 016', { timeout: 30000 }, async t => {
+  const { page, state, errors } = await fixture(t);
   await waitForDashboard(page);
-  const figure = page.locator('#stats-cards .card').nth(1);
-  assert.equal(await figure.locator('.card-label').textContent(), `Не входили 30${NB}дней`);
-  assert.equal(await figure.locator('.card-value').textContent(), `10${NB}%`);
-  const note = await figure.locator('.card-sub').textContent();
-  assert.match(note, /^Пользователей: 6 /);
-  assert.match(note, /не показатель использования/);
-  const cards = (await page.locator('#stats-cards').textContent()).toLowerCase();
-  assert.doesNotMatch(cards, /churn|inactive|отток|неактивн/);
+  const cards = page.locator('#stats-cards .card');
+  assert.deepEqual(await cards.locator('.card-label').allTextContents(), ['Пользователи', 'DAU', 'MAU', 'Проекты', 'Репетиции']);
+  const read = async index => {
+    const card = cards.nth(index);
+    return { what: await card.locator('.card-what').textContent(), value: await card.locator('.card-value').textContent(),
+      share: await card.locator('.card-share').textContent(), note: await card.locator('.note').textContent() };
+  };
+  const dau = await read(1);
+  assert.equal(dau.what, 'Открывали приложение сегодня');
+  assert.equal(dau.value, '6');
+  // T-445: the words are the native editor's, character for character.
+  assert.equal(dau.share, `9,8${NB}% пользователей`);
+  assert.equal(dau.note, 'Люди из карточки «Пользователи», которые сегодня по своему часовому поясу открывали приложение, '
+    // note() sets a no-break space before the dash, as in every note of the page.
+    + `то есть в их сессии был хотя бы один запрос к серверу. Доля${NB}— от числа в карточке «Пользователи». `
+    + 'Это то же число, что и «Активных сегодня» в разделе «Использование приложения».');
+  const mau = await read(2);
+  assert.equal(mau.what, `Открывали приложение за последние 30${NB}дней`);
+  assert.equal(mau.value, '31');
+  assert.equal(mau.share, `50,8${NB}% пользователей`);
+  // The first recorded day is the data's, and until 30 days of it MAU is not whole.
+  const MAU_NOTE = 'Люди из карточки «Пользователи», которые хотя бы раз открывали приложение за последние 30 календарных дней '
+    + `по своему часовому поясу, включая сегодня. Доля${NB}— от числа в карточке «Пользователи».`;
+  assert.equal(mau.note, MAU_NOTE + ' Дни в приложении записываются с 06.11.2026.'
+    + ` Пока с этой даты не прошло 30${NB}дней, MAU неполный: в нём только те, кто открывал приложение начиная с неё.`);
+  // The heading, then one line saying what it is, then the figure.
+  assert.deepEqual(await cards.nth(1).evaluate(card => [...card.children].map(child => child.className)),
+    ['card-label', 'card-what', 'card-value', 'card-sub card-share', 'note']);
+  const all = async () => (await page.locator('#stats-cards').textContent()).toLowerCase();
+  assert.doesNotMatch(await all(), /churn|inactive|отток|неактивн|не входили/);
+
+  const refresh = async () => {
+    const reloaded = page.waitForResponse(r => new URL(r.url()).pathname === '/admin/api/stats');
+    await page.getByRole('button', { name: 'Обновить' }).click();
+    await reloaded;
+  };
+  // 30 days of records: the date stays, the warning goes.
+  state.full = true;
+  await refresh();
+  await page.waitForFunction(() => !document.querySelector('#stats-cards').textContent.includes('неполный'));
+  assert.equal((await read(2)).note, MAU_NOTE + ' Дни в приложении записываются с 06.11.2026.');
+
+  // 016 applied and no day written yet.
+  state.full = false;
+  state.noDay = true;
+  await refresh();
+  await page.waitForFunction(() => document.querySelector('#stats-cards').textContent.includes('ни одного дня'));
+  assert.equal((await read(2)).note, MAU_NOTE + ' Ещё не записано ни одного дня в приложении, поэтому MAU неполный.');
+  state.noDay = false;
+
+  state.recorded = false;
+  await refresh();
+  await page.waitForFunction(() => document.querySelectorAll('#stats-cards .card-value')[1]?.textContent === '—');
+  assert.deepEqual(await page.locator('#stats-cards .card-value').allTextContents(), ['61', '—', '—', '2', '4']);
+  for (const index of [1, 2]) {
+    assert.equal((await read(index)).share, `Нет данных: миграция${NB}016 не применена.`);
+  }
+  assert.equal((await read(1)).what, 'Открывали приложение сегодня');
   assert.deepEqual(errors, []);
 });
 
@@ -510,7 +563,7 @@ test('login, pagination, status, refresh, empty states and logout work under pro
   await page.locator('#password-input').fill('synthetic-password');
   await page.locator('#password-input').press('Enter');
   await waitForDashboard(page);
-  assert.deepEqual(await page.locator('.card-value').allTextContents(), ['61', `10${NB}%`, '2', '4']);
+  assert.deepEqual(await page.locator('.card-value').allTextContents(), ['61', '6', '31', '2', '4']);
   if (process.env.ADMIN_BROWSER_SCREENSHOT) {
     await page.screenshot({ path: process.env.ADMIN_BROWSER_SCREENSHOT });
   }

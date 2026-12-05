@@ -1,0 +1,76 @@
+T-443, green after: the short notice in services/email/messages.js, 05.12.2026.
+
+$ cd rehearsal-calendar-native/server && NODE_OPTIONS=--experimental-vm-modules npx jest __tests__/services/policyNotice.test.js __tests__/utils/legalPageLanguage.test.js --verbose
+
+"the notice" (the 19 of red-before.txt):
+
+    ✓ en is the native editors’ subject and text, character for character (7 ms)
+    ✓ ru is the native editors’ subject and text, character for character (5 ms)
+    ✓ es is the native editors’ subject and text, character for character (5 ms)
+    ✓ de is the native editors’ subject and text, character for character (5 ms)
+    ✓ en is a greeting, one sentence and the link: three paragraphs, the link alone in the last (6 ms)
+    ✓ ru is a greeting, one sentence and the link: three paragraphs, the link alone in the last (5 ms)
+    ✓ es is a greeting, one sentence and the link: three paragraphs, the link alone in the last (6 ms)
+    ✓ de is a greeting, one sentence and the link: three paragraphs, the link alone in the last (5 ms)
+    ✓ ru links to the policy in its language, whatever the browser and the last choice are (23 ms)
+    ✓ es links to the policy in its language, whatever the browser and the last choice are (13 ms)
+    ✓ de links to the policy in its language, whatever the browser and the last choice are (12 ms)
+    ✓ locale en links to the policy with no language asked for, and that page is English (12 ms)
+    ✓ locale fr links to the policy with no language asked for, and that page is English (13 ms)
+    ✓ locale null links to the policy with no language asked for, and that page is English (15 ms)
+    ✓ en says nothing of Meta, of a version or of support, and is plain text (8 ms)
+    ✓ ru says nothing of Meta, of a version or of support, and is plain text (7 ms)
+    ✓ es says nothing of Meta, of a version or of support, and is plain text (9 ms)
+    ✓ de says nothing of Meta, of a version or of support, and is plain text (7 ms)
+    ✓ each language has its own subject and text (7 ms)
+
+The whole of policyNotice.test.js after the last edit:
+
+Test Suites: 1 passed, 1 total
+Tests:       41 passed, 41 total
+
+One older test of the suite went red with the new texts and was changed with
+them: "--send … writes once to every account with a usable address, in its
+language" named the old subjects. It now names the new ones, and the link each
+person's email ends with (ru, es, de with ?lang=, English and a language the
+app does not have with none).
+
+How "the page opens in this language" is decided. The page is one file,
+public/privacy.html, with a <section data-content="<lang>"> for each language,
+all but English `hidden`; public/legal.js shows one. The test takes the
+sections from privacy.html as they are and runs legal.js over them in a
+sandbox, as __tests__/utils/legalPageLanguage.test.js does (T-011), with the
+search string of the link in the email. With ?lang=ru|es|de that language is
+the only one showing, also for a reader whose last choice on the site was
+another language and whose browser is English or French. The English link has
+no parameter: the page is English for a browser in English or in a language
+the site does not have. Not claimed: an English-language account whose browser
+is Russian, Spanish or German, or who chose one of those on the site before,
+gets the policy in that language — that is legal.js's rule for a link without
+?lang=, and the owner's text for English has none.
+
+ESLint (server's config) on services/email/messages.js and
+__tests__/services/policyNotice.test.js: no errors, no warnings.
+
+The whole server suite:
+
+$ cd rehearsal-calendar-native/server && NODE_OPTIONS=--experimental-vm-modules npx jest
+
+FAIL __tests__/startup/runtimeStartup.test.js (30.463 s)
+Test Suites: 1 failed, 100 passed, 101 total
+Tests:       8 failed, 1690 passed, 1698 total
+Time:        60.799 s
+
+The failed suite is the one audit/evidence/T-442/green-after.txt records as
+failing without that task: the same 8 of its 11 tests, by name. It was not run
+again here on the code before this task; this task's base, 97265493, is that
+record's code plus documents.
+
+$ cd rehearsal-calendar-native && npm run check:dead     — knip, both runs: nothing reported
+$ cd rehearsal-calendar-native && npm run check:secrets  — {"summary":"pass","mode":"worktree","files":2948,"findings":0,"errors":0}
+
+Not run: scripts/policy-notice.mjs against any database outside the tests
+(production is the owner's), a real send, and the email in a mail client —
+the owner's two tests to their own address were of the earlier text. No e2e
+scenario: an email's text is the server's, nothing on the app's screens
+changes. type-check and the client's lint cover src/, which is not touched.

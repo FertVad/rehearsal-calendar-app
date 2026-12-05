@@ -1,0 +1,55 @@
+T-442, red before: the two tests of 96a40739 on the code before it (1ee87cb0).
+
+  cd rehearsal-calendar-native/server
+  (the test file of 96a40739, services/email/policyNotice.js as in 1ee87cb0)
+  NODE_OPTIONS=--experimental-vm-modules npx jest __tests__/services/policyNotice.test.js -t "App Review demo"
+
+The fixture adds to the ten accounts of the file six demo addresses
+(review@rehearsly.me, review+laura@, review+marco.rossi@, Review@Rehearsly.me,
+REVIEW+Anna@REHEARSLY.ME, Pablo@Demo.Rehearsly.me) and six that somebody reads
+(support@, reviewer@, preview@, review.laura@ of rehearsly.me,
+review+laura@people.invalid, review@rehearsly.me.people.invalid).
+The old DEMO counts none of the six as demo and writes to all of them — the
+capital letters too: Pablo@Demo.Rehearsly.me went past endsWith.
+
+FAIL __tests__/services/policyNotice.test.js
+  the App Review demo accounts
+    ✕ --dry counts them as demo accounts, and the rest of the domain as recipients (39 ms)
+    ✕ --send writes to none of them, and to every other address (26 ms)
+
+  ● the App Review demo accounts › --dry counts them as demo accounts, and the rest of the domain as recipients
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 1
+
+      Object {
+    -   "demo": 8,
+    +   "demo": 2,
+        "unconfirmed": 1,
+      }
+
+      278 |   test('--dry counts them as demo accounts, and the rest of the domain as recipients', async () => {
+      279 |     const { output, skipped } = await run(['--dry']);
+    > 280 |     expect(skipped).toEqual({ unconfirmed: 1, demo: 2 + REVIEW.length });
+          |                     ^
+
+      at Object.toEqual (__tests__/services/policyNotice.test.js:280:21)
+
+  ● the App Review demo accounts › --send writes to none of them, and to every other address
+
+    expect(received).not.toContain(expected) // indexOf
+
+    Expected value: not "review@rehearsly.me"
+    Received array:     ["anna@people.invalid", "boris@people.invalid", "carmen@people.invalid", "dieter@people.invalid", "emile@people.invalid", "fatima@people.invalid", "gleb@people.invalid", "review@rehearsly.me", "review+laura@rehearsly.me", "review+marco.rossi@rehearsly.me", "Review@Rehearsly.me", "REVIEW+Anna@REHEARSLY.ME", "Pablo@Demo.Rehearsly.me", "support@rehearsly.me", "reviewer@rehearsly.me", "preview@rehearsly.me", "review.laura@rehearsly.me", "review+laura@people.invalid", "review@rehearsly.me.people.invalid"]
+
+      287 |     const { output, skipped, complete } = await run(['--send', '--ledger', ledger]);
+      288 |     const written = capturedEmails.map((mail) => mail.to);
+    > 289 |     for (const email of REVIEW) expect(written).not.toContain(email);
+          |                                                     ^
+
+      at Object.toContain (__tests__/services/policyNotice.test.js:289:53)
+
+Test Suites: 1 failed, 1 total
+Tests:       2 failed, 29 skipped, 31 total

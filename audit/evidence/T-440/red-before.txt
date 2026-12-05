@@ -1,0 +1,95 @@
+T-440, the tests of d04e2e05 on the code before it — 02.12.2026, from rehearsal-calendar-native
+
+$ git restore --source=2cab1c5a -- plugins/meta-sdk/RehearslyMeta.m plugins/meta-sdk/withMetaSdk.js \
+    plugins/install-attribution/RehearslyAttribution.m src/shared/services/metaSdk.ts \
+    src/shared/services/attribution.ts e2e/native.mjs
+(the tests stay as the commit has them; RehearslyStorefront.swift is new and the old plugin does not copy it)
+
+$ node --test plugins/meta-sdk/__tests__/meta-sdk.test.mjs plugins/install-attribution/__tests__/attribution.test.mjs e2e/__tests__/native.test.mjs
+✔ the project is made anew when app.json, its plugins, the locales, the assets or the packages change — not the JS
+✔ node_modules not installed from package-lock.json is refused, not stamped as this commit's
+✔ a native step stopped by its own time limit is the machine's, not the change's
+✔ an app is used only when it was built from these inputs
+✔ the flows in e2e/release run on Release, the rest on Debug; none given is both sets
+✔ a Release bundle for the local server passes
+✔ a Release bundle that could reach another API is refused
+✔ a device log that says Meta's SDK was not started on the simulator passes
+✖ JS's warning alone is not the module's line: a phone's log does not keep it (T-440)
+✖ a device log that does not say so, says it started, or names a host of Meta's is a failure
+✔ a run whose device log showed Meta's SDK ends 1, whatever the machine does after
+✔ the generated app target compiles the attribution module once
+✔ the module sets the value "installed", the window left open
+✔ once per install: no call after iOS took the value, or after Meta's SDK registered the install
+✖ the module writes the outcome into the device log itself: taken, kept, or the error
+✔ nothing else is asked of iOS: no ad network list, no tracking prompt
+✔ the app asks once, as it loads, and starts Meta's SDK only after the answer
+✔ the Podfile has FBSDKCoreKit alone, at 18.0.3 exactly, from CocoaPods' trunk
+✔ the Podfile checks Meta's device frameworks for arm64e in post_install, and edits none
+✔ pod install goes on when the three device frameworks are arm64 only
+✔ pod install stops when a device framework has an arm64e slice, whichever of the three
+✔ pod install stops when the check has nothing to read: a framework is not where it looks
+✔ Info.plist names the app to Meta and asks for the install and the launch only
+✔ nothing the events do not need: no fb… scheme, no query schemes, no ad network list, no tracking prompt
+✖ the generated app target compiles the module and its storefront file, each once
+✔ the SDK is started in one place, and only past the refusals
+✖ the storefront is asked the way that waits for iOS, off the main thread, for ten seconds at most
+✖ the Swift file compiles for iOS 15.1, and the module declares it as the compiler gives it to Objective-C
+✖ the storefront is used for the decision alone: not kept, not logged, not sent
+✖ the module writes the outcome of the launch into the device log itself
+✖ nothing about the person goes to the SDK: no user id, no user data, no events of the app's own
+✔ the app's own privacy manifest says nothing of the SDK's: FBSDKCoreKit brings its own
+ℹ tests 32
+ℹ pass 23
+ℹ fail 9
+ℹ skipped 0
+✖ failing tests:
+✖ JS's warning alone is not the module's line: a phone's log does not keep it (T-440)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ a device log that does not say so, says it started, or names a host of Meta's is a failure
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+✖ the module writes the outcome into the device log itself: taken, kept, or the error
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /\{\s*NSLog\(@"\[Attribution\] the install conversion value is kept: %@",\s*!first \? @"asked before in this launch" : \[defaults boolForKey:kRegistered\] \? @"registered before" : @"Meta's SDK registered the install"\);\s*resolve\(@"kept"\);/. Inpu…
+✖ the generated app target compiles the module and its storefront file, each once
+  AssertionError [ERR_ASSERTION]: RehearslyStorefront.swift is not in the generated project
+✖ the storefront is asked the way that waits for iOS, off the main thread, for ten seconds at most
+  Error: ENOENT: no such file or directory, open '…/rehearsly-prebuild-O1L5FN/ios/Rehearsly/RehearslyStorefront.swift'
+✖ the Swift file compiles for iOS 15.1, and the module declares it as the compiler gives it to Objective-C
+  AssertionError [ERR_ASSERTION]: error: emit-module command failed with exit code 1 (use -v to see invocation)
+✖ the storefront is used for the decision alone: not kept, not logged, not sent
+  Error: ENOENT: no such file or directory, open '…/rehearsly-prebuild-O1L5FN/ios/Rehearsly/RehearslyStorefront.swift'
+✖ the module writes the outcome of the launch into the device log itself
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+✖ nothing about the person goes to the SDK: no user id, no user data, no events of the app's own
+  Error: ENOENT: no such file or directory, open '…/rehearsly-prebuild-O1L5FN/ios/Rehearsly/RehearslyStorefront.swift'
+
+Four of the nine stop at the file that is not there (the three ENOENT and
+"is not in the generated project"), before their assertions on the old
+module's own text are reached — so of that text this run shows only "the
+module writes the outcome of the launch": one `NSLog(@"[Meta] the SDK is
+started")` expected, none found. The rest of what those tests refuse is in the
+old module as the base commit has it, to be read against them:
+`return SKPaymentQueue.defaultQueue.storefront.countryCode;` (the test: no
+SKPaymentQueue, no StoreKit in the module), no NSLog, the methods `facts` and
+`start` only.
+
+$ npx jest src/shared/services/__tests__/metaSdk.test.ts --selectProjects frontend --silent
+  ● startMetaSdk › does not name the storefront in the log, JS's or the module's
+  ● startMetaSdk › logs a failure of the facts or of the start and resolves
+  ● startMetaSdk › never calls start for a Debug build, and says why
+  ● startMetaSdk › never calls start for a simulator, and says why
+  ● startMetaSdk › never calls start for an unknown storefront, and says why
+  ● startMetaSdk › never calls start for Germany, and says why
+  ● startMetaSdk › never calls start for no client token, and says why
+  ● startMetaSdk › never calls start for no facts at all, and says why
+  ● startMetaSdk › never calls start for Russia, and says why
+FAIL frontend src/shared/services/__tests__/metaSdk.test.ts
+Test Suites: 1 failed, 1 total
+Tests:       9 failed, 40 passed, 49 total
+
+$ git restore --staged --worktree --source=HEAD -- plugins/meta-sdk plugins/install-attribution \
+    src/shared/services/metaSdk.ts src/shared/services/attribution.ts e2e/native.mjs
+$ git status --short          only audit/evidence/T-440/ (not yet committed)
+
+What no test here shows red: the bug itself — nil from iOS at the first
+question — is the phone's, seen by the monitor (SOURCES.md). The tests hold
+the text that caused it and the text that replaces it.

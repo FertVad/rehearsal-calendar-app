@@ -11,6 +11,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
 import { setupIntegrationDb, closeIntegrationDb } from '../integration/setup.js';
 
 jest.unstable_mockModule('../../config/env.js', () => { throw new Error('Never load .env in tests'); });
@@ -134,12 +135,19 @@ describe('--send', () => {
     const { output, complete } = await run(['--send', '--ledger', ledger]);
     expect(capturedEmails.map((mail) => mail.to).sort()).toEqual(WRITTEN_TO);
     const subjectOf = (email) => capturedEmails.find((mail) => mail.to === email).subject;
-    expect(subjectOf('anna@people.invalid')).toBe('Rehearsly’s privacy policy is changing');
-    expect(subjectOf('boris@people.invalid')).toBe('Изменения в политике конфиденциальности Rehearsly');
-    expect(subjectOf('carmen@people.invalid')).toBe('Cambios en la política de privacidad de Rehearsly');
-    expect(subjectOf('dieter@people.invalid')).toBe('Die Datenschutzerklärung von Rehearsly ändert sich');
-    expect(subjectOf('emile@people.invalid')).toBe('Rehearsly’s privacy policy is changing');
-    expect(subjectOf('fatima@people.invalid')).toBe('Rehearsly’s privacy policy is changing');
+    expect(subjectOf('anna@people.invalid')).toBe('Rehearsly’s privacy policy has been updated');
+    expect(subjectOf('boris@people.invalid')).toBe('Политика конфиденциальности Rehearsly обновлена');
+    expect(subjectOf('carmen@people.invalid')).toBe('Actualización de la política de privacidad de Rehearsly');
+    expect(subjectOf('dieter@people.invalid')).toBe('Rehearsly: Datenschutzerklärung aktualisiert');
+    expect(subjectOf('emile@people.invalid')).toBe('Rehearsly’s privacy policy has been updated');
+    expect(subjectOf('fatima@people.invalid')).toBe('Rehearsly’s privacy policy has been updated');
+    // And the link of its language: the policy opens in the one the email is in.
+    const linkOf = (email) => capturedEmails.find((mail) => mail.to === email).text.split('\n\n').at(-1);
+    expect(linkOf('boris@people.invalid')).toBe('https://rehearsly.me/privacy?lang=ru');
+    expect(linkOf('gleb@people.invalid')).toBe('https://rehearsly.me/privacy?lang=ru');
+    expect(linkOf('carmen@people.invalid')).toBe('https://rehearsly.me/privacy?lang=es');
+    expect(linkOf('dieter@people.invalid')).toBe('https://rehearsly.me/privacy?lang=de');
+    expect(linkOf('emile@people.invalid')).toBe('https://rehearsly.me/privacy');
     // One key per person: the provider drops a repeat of a request it has seen.
     const keys = capturedEmails.map((mail) => mail.idempotencyKey);
     expect(new Set(keys).size).toBe(7);
@@ -244,80 +252,168 @@ describe('--send', () => {
   });
 });
 
-describe('the notice', () => {
-  const ACCOUNT = { en: 'your App Store account', ru: 'учётной записи App Store', es: 'tu cuenta de Apple', de: 'deines Apple Accounts' };
-  const AVAILABILITY = { en: 'availability', ru: 'занятость', es: 'disponibilidad', de: 'Verfügbarkeit' };
-  const CLOSED = { en: /opened and closed/, ru: /открывают и закрывают/, es: /se abre y se cierra/, de: /geöffnet und geschlossen/ };
+// T-442: on production the demo is not seed-demo.mjs's. App Review signs in as
+// review@rehearsly.me, and its cast is review+<name>@rehearsly.me — seven of the
+// 17 recipients of the dry run of 05.12.2026.
+describe('the App Review demo accounts', () => {
+  const REVIEW = [
+    'review@rehearsly.me',
+    'review+laura@rehearsly.me',
+    'review+marco.rossi@rehearsly.me',
+    // Any case: an address is kept as it was typed.
+    'Review@Rehearsly.me',
+    'REVIEW+Anna@REHEARSLY.ME',
+    'Pablo@Demo.Rehearsly.me',
+  ];
+  // Read by somebody: another mailbox of the domain, and what only looks like the demo.
+  const READ = [
+    'support@rehearsly.me',
+    'reviewer@rehearsly.me',
+    'preview@rehearsly.me',
+    'review.laura@rehearsly.me',
+    'review+laura@people.invalid',
+    'review@rehearsly.me.people.invalid',
+  ];
 
-  test.each(['en', 'ru', 'es', 'de'])('%s says what changes, from which version, and where the policy is', async (lang) => {
+  beforeEach(() => {
+    for (const email of [...REVIEW, ...READ]) {
+      const { lastInsertId } = db.run('INSERT INTO native_users (email, first_name, locale) VALUES (?, ?, ?)', [email, 'Someone', 'en']);
+      db.run(`INSERT INTO native_email_identities (user_id, email, status, verified_at, verified_by)
+        VALUES (?, ?, 'verified', '2026-11-01T00:00:00.000Z', 'code')`, [lastInsertId, email]);
+    }
+  });
+
+  test('--dry counts them as demo accounts, and the rest of the domain as recipients', async () => {
+    const { output, skipped } = await run(['--dry']);
+    expect(skipped).toEqual({ unconfirmed: 1, demo: 2 + REVIEW.length });
+    expect(output).toContain(`Recipients: ${7 + READ.length}`);
+    expect(output).toContain(`Not written to: ${3 + REVIEW.length} (address never confirmed: 1, demo accounts: ${2 + REVIEW.length})`);
+    expect(output).not.toContain('@');
+  });
+
+  test('--send writes to none of them, and to every other address', async () => {
+    const { output, skipped, complete } = await run(['--send', '--ledger', ledger]);
+    const written = capturedEmails.map((mail) => mail.to);
+    for (const email of REVIEW) expect(written).not.toContain(email);
+    expect([...written].sort()).toEqual([...WRITTEN_TO, ...READ].sort());
+    expect(skipped.demo).toBe(2 + REVIEW.length);
+    expect(complete).toBe(true);
+    expect(output).toContain(`demo accounts: ${2 + REVIEW.length})`);
+    // Nor are they in the ledger: a demo account is owed nothing.
+    expect(readFileSync(ledger, 'utf8').trim().split('\n')).toHaveLength(7 + READ.length);
+  });
+});
+
+// T-443, the owner's word of 05.12.2026: the notice is short — a greeting from
+// the team, one sentence that the policy was updated, and the link to it on the
+// site. Nothing about Meta or the policy's sections, no support line. The texts
+// are the native editors', final, character for character
+// (audit/evidence/T-443/texts.md); NOTICE_TEXTS is a second copy of them on
+// purpose — an edit of messages.js alone fails here.
+describe('the notice', () => {
+  const NOTICE_TEXTS = {
+    ru: {
+      subject: 'Политика конфиденциальности Rehearsly обновлена',
+      text: 'Привет! Это команда Rehearsly.\n\nМы обновили политику конфиденциальности — прочитать её можно по ссылке:\n\nhttps://rehearsly.me/privacy?lang=ru',
+      link: 'https://rehearsly.me/privacy?lang=ru',
+    },
+    en: {
+      subject: 'Rehearsly’s privacy policy has been updated',
+      text: 'Hi, it’s the Rehearsly team.\n\nWe’ve updated our privacy policy, which you can read here:\n\nhttps://rehearsly.me/privacy',
+      link: 'https://rehearsly.me/privacy',
+    },
+    es: {
+      subject: 'Actualización de la política de privacidad de Rehearsly',
+      text: '¡Hola! Somos el equipo de Rehearsly.\n\nHemos actualizado nuestra política de privacidad, que puedes leer aquí:\n\nhttps://rehearsly.me/privacy?lang=es',
+      link: 'https://rehearsly.me/privacy?lang=es',
+    },
+    de: {
+      subject: 'Rehearsly: Datenschutzerklärung aktualisiert',
+      text: 'Hallo! Hier ist das Rehearsly-Team.\n\nWir haben unsere Datenschutzerklärung aktualisiert – du findest sie hier:\n\nhttps://rehearsly.me/privacy?lang=de',
+      link: 'https://rehearsly.me/privacy?lang=de',
+    },
+  };
+  const LANGS = ['en', 'ru', 'es', 'de'];
+  const publicFile = (name) => readFileSync(fileURLToPath(new URL(`../../public/${name}`, import.meta.url)), 'utf8');
+
+  // The policy's page as a browser opens it: the sections privacy.html has, in
+  // its order and with its `hidden`, and legal.js run over them as
+  // legalPageLanguage.test.js runs it. Returns the languages left showing.
+  function openPolicy({ search, saved = null, browser }) {
+    const page = publicFile('privacy.html');
+    expect(page).toContain('<script src="/legal.js"></script>');
+    const sections = [...page.matchAll(/<section data-content="([a-z]{2})"( hidden)?>/g)]
+      .map(([, lang, hidden]) => ({ lang, hidden: Boolean(hidden), getAttribute: () => lang }));
+    const store = new Map(saved ? [['rehearsly-lang', saved]] : []);
+    vm.runInNewContext(publicFile('legal.js'), {
+      document: { documentElement: {}, querySelectorAll: (selector) => (selector === '[data-content]' ? sections : []) },
+      location: { search },
+      navigator: { language: browser },
+      localStorage: { getItem: (key) => store.get(key) ?? null, setItem: (key, value) => store.set(key, value) },
+    });
+    return sections.filter((section) => !section.hidden).map((section) => section.lang);
+  }
+
+  test.each(LANGS)('%s is the native editors’ subject and text, character for character', async (lang) => {
     const { policyChangeMessage } = await import('../../services/email/messages.js');
     const message = policyChangeMessage({ to: 'someone@people.invalid', locale: lang });
-    expect(message.to).toBe('someone@people.invalid');
-    expect(message.subject).toContain('Rehearsly');
-    for (const said of ['1.0.3', 'Meta', 'Facebook', 'Instagram', 'IP', 'https://rehearsly.me/privacy', 'support@rehearsly.me']) {
-      expect(message.text).toContain(said);
-    }
-    // The country is the account's with Apple, by Apple's name for it in each
-    // language as the native editors gave it (natives-<lang>.md).
-    expect(message.text).toContain(ACCOUNT[lang]);
-    // What Meta does not receive includes availability, and the SDK also
-    // reports the app being closed (E14 of natives-round2.md).
-    expect(message.text).toContain(AVAILABILITY[lang]);
-    expect(message.text).toMatch(CLOSED[lang]);
-    // The paragraph on the tracking permission (E6) is the policy's alone.
-    expect(message.text).not.toContain('iOS 17');
-    // Plain text, nothing left unfilled.
-    expect(message.text).not.toMatch(/<[a-z]|\$\{|undefined/);
+    expect(message).toEqual({ to: 'someone@people.invalid', subject: NOTICE_TEXTS[lang].subject, text: NOTICE_TEXTS[lang].text });
   });
 
-  // What makes the change material to the reader: Meta does not work only for
-  // us, it uses what it receives for its own purposes and its terms let it link
-  // that to people who use its products. The notice says so in the policy's own
-  // words — each sentence or phrase below must stand, character for character,
-  // both in the email and in that language's part of the policy. They are the
-  // ones the native editors list as shared in audit/evidence/T-436/natives-<lang>.md.
-  const OWN_USE = {
-    en: [
-      'Unlike the other companies we rely on, Meta does not work only for us.',
-      'It prepares reports on our ads for us, and it also uses what it receives for its own purposes: to measure, target and deliver ads, to personalize what it shows people, and to secure and improve its products.',
-      'Meta’s terms allow it to link what it receives to people who use Facebook, Instagram or other Meta products.',
-    ],
-    ru: [
-      'Meta работает не только на нас',
-      'использует полученное и в собственных целях',
-      'чтобы оценивать, подбирать и показывать рекламу',
-      'Её условия позволяют связывать полученное с людьми, которые пользуются Facebook, Instagram или другими продуктами Meta.',
-    ],
-    es: [
-      'A diferencia de nuestros demás proveedores, Meta no trabaja solo para nosotros.',
-      'Elabora para nosotros los informes sobre nuestros anuncios, pero además usa lo que recibe para sus propios fines: medir, segmentar y mostrar anuncios, personalizar lo que muestra a las personas, y proteger y mejorar sus productos.',
-      'Sus condiciones le permiten asociar lo que recibe con personas que usan Facebook, Instagram u otros productos de Meta.',
-    ],
-    de: [
-      'Anders als unsere übrigen Dienstleister arbeitet Meta nicht nur für uns.',
-      'Meta nutzt das Erhaltene auch für eigene Zwecke: um Werbung zu messen, auszurichten und auszuspielen, um zu personalisieren, was Menschen angezeigt wird, und um seine Produkte zu schützen und zu verbessern.',
-      'Nach seinen Bedingungen darf Meta das Erhaltene Personen zuordnen, die Facebook, Instagram oder andere Meta-Produkte nutzen.',
-    ],
-  };
-
-  test.each(['en', 'ru', 'es', 'de'])('%s says that Meta also uses what it receives for its own purposes, as the policy does', async (lang) => {
+  test.each(LANGS)('%s is a greeting, one sentence and the link: three paragraphs, the link alone in the last', async (lang) => {
     const { policyChangeMessage } = await import('../../services/email/messages.js');
     const { text } = policyChangeMessage({ to: 'someone@people.invalid', locale: lang });
-    const page = readFileSync(fileURLToPath(new URL('../../public/privacy.html', import.meta.url)), 'utf8');
-    const start = page.indexOf(`<h2 id="meta-${lang}"`);
-    expect(start).toBeGreaterThan(-1);
-    const next = page.indexOf('<h2', start + 1);
-    const section = page.slice(start, next === -1 ? undefined : next).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
-    for (const phrase of OWN_USE[lang]) {
-      expect(text).toContain(phrase);
-      expect(section).toContain(phrase);
-    }
+    const paragraphs = text.split('\n\n');
+    expect(paragraphs).toHaveLength(3);
+    expect(paragraphs[0]).toContain('Rehearsly');
+    expect(paragraphs[2]).toBe(NOTICE_TEXTS[lang].link);
+    // The only address in it is the policy's.
+    expect(text.match(/https?:\/\/\S+/g)).toEqual([NOTICE_TEXTS[lang].link]);
   });
 
-  test('each language has its own text', async () => {
+  // The link is the language's own: ?lang= wins on the page over the reader's
+  // last choice and the browser's language. English has no parameter, and the
+  // page with none is English unless the reader chose or reads another of the
+  // four — which is then theirs.
+  test.each(['ru', 'es', 'de'])('%s links to the policy in its language, whatever the browser and the last choice are', async (lang) => {
     const { policyChangeMessage } = await import('../../services/email/messages.js');
-    const texts = ['en', 'ru', 'es', 'de'].map((locale) => policyChangeMessage({ to: 'a@people.invalid', locale }).text);
-    expect(new Set(texts).size).toBe(4);
+    const { text } = policyChangeMessage({ to: 'someone@people.invalid', locale: lang });
+    const link = new URL(text.split('\n\n').at(-1));
+    expect(link.origin + link.pathname).toBe('https://rehearsly.me/privacy');
+    expect(link.search).toBe(`?lang=${lang}`);
+    const other = lang === 'de' ? 'es' : 'de';
+    expect(openPolicy({ search: link.search, saved: other, browser: 'en-US' })).toEqual([lang]);
+    expect(openPolicy({ search: link.search, browser: 'fr-FR' })).toEqual([lang]);
+  });
+
+  // Also what an account with a language the app does not have gets.
+  test.each(['en', 'fr', null])('locale %s links to the policy with no language asked for, and that page is English', async (locale) => {
+    const { policyChangeMessage } = await import('../../services/email/messages.js');
+    const { text } = policyChangeMessage({ to: 'someone@people.invalid', locale });
+    const link = new URL(text.split('\n\n').at(-1));
+    expect(link.href).toBe('https://rehearsly.me/privacy');
+    expect(openPolicy({ search: link.search, browser: 'en-US' })).toEqual(['en']);
+    expect(openPolicy({ search: link.search, browser: 'fr-FR' })).toEqual(['en']);
+  });
+
+  test.each(LANGS)('%s says nothing of Meta, of a version or of support, and is plain text', async (lang) => {
+    const { policyChangeMessage } = await import('../../services/email/messages.js');
+    const { subject, text } = policyChangeMessage({ to: 'someone@people.invalid', locale: lang });
+    for (const unsaid of [/meta/i, /facebook/i, /instagram/i, /SDK/, /1\.0\.3/, /support/i, /@/]) {
+      expect(text).not.toMatch(unsaid);
+      expect(subject).not.toMatch(unsaid);
+    }
+    // Plain text, nothing left unfilled.
+    expect(text).not.toMatch(/<[a-z]|\$\{|undefined/);
+    expect(subject).not.toMatch(/<[a-z]|\$\{|undefined|\n/);
+    expect(text).toBe(text.trim());
+  });
+
+  test('each language has its own subject and text', async () => {
+    const { policyChangeMessage } = await import('../../services/email/messages.js');
+    const messages = LANGS.map((locale) => policyChangeMessage({ to: 'a@people.invalid', locale }));
+    expect(new Set(messages.map((message) => message.text)).size).toBe(4);
+    expect(new Set(messages.map((message) => message.subject)).size).toBe(4);
   });
 });
 

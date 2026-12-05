@@ -1,0 +1,133 @@
+T-444 — green after: the cards DAU and MAU
+==========================================
+
+Base e2692894. Node v26.13.0.
+
+What changed
+------------
+- services/admin/usage.js: `appActivity(conn, now)` — the last day in the app
+  per person and the first recorded day; `activeWithin(person, days)` is the
+  rule that was inside `usage()` (the person's own dates, today included),
+  moved, not copied. `usage()` (the section "Использование приложения") and
+  `summary()` (the cards) both count through it. null without 016.
+- services/admin/analytics.js, `summary`: `signIns` is gone; `active` is
+  { recorded: false } without 016, otherwise
+  { recorded: true, since, full, day: { people, rate }, month: { people, rate } }.
+  The people are the card "Пользователи"'s own (`counted`: no service accounts,
+  source, language, without the app owner); `rate` is of `users.total`, null
+  when that is 0. `since` is MIN(day) of native_usage_days — no date in code.
+  `full` is true once `since` is 30 or more days before today in UTC: the
+  earliest "today" of any zone is UTC's yesterday, whose 30 dates begin there.
+- public/admin/dashboard.js|css: the card «Не входили 30 дней» is replaced by
+  two, «DAU» and «MAU»: the heading, one line of what it is, the people, the
+  share of the users, a note. Without 016: «—» and «Нет данных: миграция 016
+  не применена.», not 0.
+- CLAUDE.md, Admin Dashboard: the features line and GET /admin/api/stats.
+
+Not touched: the users table's «Последний вход» and its note, services/usage/,
+migrations.
+
+The page's new words (not yet seen by the native editor — T-419's rule is that
+every word of the page is the editor's; these are mine)
+---------------------------------------------------------------------------
+DAU — «Открывали приложение сегодня» — «Доля от пользователей: 9,8 %»
+  note: «Люди из карточки «Пользователи», которые сегодня — по дате в их
+  часовом поясе — открывали приложение, то есть в их сессии был хоть один
+  запрос. Доля — от числа в карточке «Пользователи». Это то же число, что
+  «Активных сегодня» в разделе «Использование приложения».»
+MAU — «Открывали приложение за последние 30 дней» — «Доля от пользователей: …»
+  note: «Люди из карточки «Пользователи», которые открывали приложение хотя бы
+  в одну из последних 30 календарных дат в их часовом поясе, считая
+  сегодняшнюю. Доля — от числа в карточке «Пользователи». Дни в приложении
+  записываются с ДД.ММ.ГГГГ.» and, until 30 days are recorded: «Пока записи
+  нет 30 дней, MAU неполный: в нём только те, кто открывал приложение начиная
+  с этой даты.»; with 016 and no day yet: «Пока не записано ни одного дня в
+  приложении, поэтому MAU неполный.»
+Without 016, both: «—», «Нет данных: миграция 016 не применена.», and the usage
+  section's own sentence («Дни в приложении записываются, только когда
+  применена миграция 016. До этого считать нечего — а это не то же самое, что
+  «приложением никто не пользуется».»).
+«DAU» and «MAU» are added to the Latin words the Russian-only check allows
+(adminRussian.browser.test.mjs, ALLOWED): the owner named the headings.
+
+1. The route and `summary` (jest)
+
+$ cd rehearsal-calendar-native/server && NODE_OPTIONS=--experimental-vm-modules npx jest __tests__/routes/admin
+PASS adminStats, adminOrganizers, adminOwner, adminStatus, adminCohort, adminUsage, adminAnalytics
+Test Suites: 7 passed, 7 total
+Tests:       96 passed, 96 total
+
+What the new tests show (adminUsage.test.js, through GET /admin/api/stats and
+through `summary` called directly):
+- DAU 1 of 4 (25 %), MAU 3 of 4 (75 %), since 2026-11-06 — and equal to the
+  usage section's active.day / active.month / active.of of the same request;
+- source=invite, lang=ru, owner=1 (ADMIN_OWNER_EMAILS) change the cards as they
+  change «Пользователи»; a language nobody has gives rate null, not 0 %;
+- a last day 30 dates back is in MAU, 31 is out;
+- `full`: false with the first day 29 days back in UTC, true with 30; with 016
+  applied and no day written — recorded, nobody, since null, not full;
+- without 016: { recorded: false }, the other cards still answer;
+- a broken days table (a renamed column) is a 500, not "no data".
+adminStats.test.js (H03's): someone whose last sign-in was 40 days ago and who
+is in the app today is in DAU; someone who signed in yesterday and was last in
+the app 31 dates ago is in neither. adminOwner.test.js: under every answer of
+the owner switch the cards equal the usage section.
+
+2. The page (Playwright)
+
+$ node scripts/test.mjs dashboard        ℹ tests 20  ℹ pass 20  ℹ fail 0
+$ node scripts/test.mjs admin-errors     ℹ tests 18  ℹ pass 18  ℹ fail 0
+$ node scripts/test.mjs stored           PASS adminStoredContent, 6 of 6 (the
+  real handlers' answer, without 016, is accepted by the page)
+
+"the cards DAU and MAU…": the five labels in order; each card's line, people
+and share with a decimal comma; MAU's note has the fixture's first day
+(06.11.2026) and «MAU неполный»; with `full` the date stays and the warning
+goes; without 016 both cards show «—» and «Нет данных: миграция 016 не
+применена.» while the others keep their figures. The layout tests at 390,
+1280 and 1440 px pass with five cards.
+
+3. PostgreSQL (Docker, the repository's own harness)
+
+$ node scripts/r0-postgres.mjs --t294-only     T294_USAGE+T294_UPGRADE REGRESSION PASS
+  the cards on PostgreSQL's date column: DAU and MAU 3 of 3, `since` a date,
+  not full; after DROP TABLE (42P01) `active` is { recorded: false }.
+$ node scripts/r0-postgres.mjs --t293-only     T293_ADMIN REGRESSION PASS
+  016 applied, no day written: recorded, nobody — with and without owner=1.
+$ node scripts/r0-postgres.mjs --r2-schema-only R2_SCHEMA REGRESSION PASS (40 checks)
+  r2SchemaHttp: a person with no day is not in MAU, with a day five days old is,
+  whatever their last sign-in — on both schemas.
+The first run of --t294-only failed on my own assertion (users.total 3 where
+the probe had already deleted one account: 2); corrected, then the pass above.
+
+4. The rest
+
+$ NODE_OPTIONS=--experimental-vm-modules npx jest          (the whole server suite)
+FAIL __tests__/startup/runtimeStartup.test.js
+Test Suites: 1 failed, 100 passed, 101 total
+Tests:       8 failed, 1694 passed, 1702 total
+runtimeStartup is the suite audit/evidence/T-442/green-after.txt records as
+failing without that task (8 tests); not run again here on the base.
+A run before this one also failed __tests__/routes/appleAuth.test.js (28
+tests). Run alone it passed 28 of 28, and it passed in the run above; nothing
+of it is touched. I did not find why it failed that once.
+
+$ cd rehearsal-calendar-native && npm run check:dead     knip, both runs: nothing reported
+$ npm run check:secrets                                  {"summary":"pass", … "findings":0}
+
+ESLint with the server's config on the changed files reports three kinds only:
+undefined globals (window, document, process, URL…), console in
+routes/admin.js, and one irregular whitespace — this task's diff adds no
+no-break space as a character, so that line is not its own. Not compared with
+a run on the base. type-check and the client's lint cover src/, not touched.
+
+Not done / not shown
+--------------------
+- No e2e scenario: the admin is a web page the server sends, outside the app;
+  the Maestro flows drive the iOS app. Its screen is covered by the Playwright
+  suites above.
+- No screenshot of the new cards: the run that writes one was refused by the
+  session's permissions.
+- Nothing was run against production; the figures there (10 people, days since
+  24.11.2026) are the task's, not checked by me.
+- The Russian sentences were not read by the native editor.

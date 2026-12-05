@@ -4,7 +4,9 @@
  *
  * Not react-native-fbsdk-next: it brings Login, Share and GamingServices and
  * always writes SKAdNetworkItems. This is FBSDKCoreKit alone, at one exact
- * version, with RehearslyMeta.m (what starts it and when — in that file).
+ * version, with RehearslyMeta.m (what starts it and when — in that file) and
+ * RehearslyStorefront.swift (the App Store storefront the decision needs,
+ * waited for; T-440).
  *
  * The version is 18.0.3, not the newest, and the reason is the app starting
  * at all. 18.1.0 to 19.0.1 ship their device frameworks as arm64 + arm64e, and
@@ -57,8 +59,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { IOSConfig, withDangerousMod, withInfoPlist, withPodfile, withXcodeProject } = require('expo/config-plugins');
 
-const FILE = 'RehearslyMeta.m';
-const SOURCE = path.join(__dirname, FILE);
+// The module, and what asks iOS for the App Store storefront on its behalf
+// (T-440: StoreKit 2's `Storefront.current`, which Objective-C cannot call).
+const FILES = ['RehearslyMeta.m', 'RehearslyStorefront.swift'];
 /**
  * The last version whose device frameworks are arm64 only. Its podspec's
  * ios.deployment_target is 12.0, the app's is 15.1. It brings
@@ -129,19 +132,21 @@ const withKeys = (config, { appId, displayName, clientToken }) => withInfoPlist(
 
 const withSourceCopied = (config) => withDangerousMod(config, ['ios', (mod) => {
   const projectName = IOSConfig.XcodeUtils.getProjectName(mod.modRequest.projectRoot);
-  fs.copyFileSync(SOURCE, path.join(mod.modRequest.platformProjectRoot, projectName, FILE));
+  for (const file of FILES) fs.copyFileSync(path.join(__dirname, file), path.join(mod.modRequest.platformProjectRoot, projectName, file));
   return mod;
 }]);
 
-// Added once: a second prebuild over the same project finds it in the group
+// Added once: a second prebuild over the same project finds each in the group
 // and leaves it.
 const withSourceInTarget = (config) => withXcodeProject(config, (mod) => {
   const projectName = IOSConfig.XcodeUtils.getProjectName(mod.modRequest.projectRoot);
-  mod.modResults = IOSConfig.XcodeUtils.addBuildSourceFileToGroup({
-    filepath: `${projectName}/${FILE}`,
-    groupName: projectName,
-    project: mod.modResults,
-  });
+  for (const file of FILES) {
+    mod.modResults = IOSConfig.XcodeUtils.addBuildSourceFileToGroup({
+      filepath: `${projectName}/${file}`,
+      groupName: projectName,
+      project: mod.modResults,
+    });
+  }
   return mod;
 });
 

@@ -1,0 +1,72 @@
+T-442, green after: 96a40739.
+
+  cd rehearsal-calendar-native/server
+  NODE_OPTIONS=--experimental-vm-modules npx jest __tests__/services/policyNotice.test.js
+
+PASS __tests__/services/policyNotice.test.js
+  --dry
+    ✓ prints the number of recipients by language, no address, and sends nothing (42 ms)
+    ✓ with the ledger, also counts how many are already sent (18 ms)
+    ✓ needs no email provider (7 ms)
+  --send
+    ✓ writes once to every account with a usable address, in its language, and reports counts only (14 ms)
+    ✓ a second run writes to nobody (12 ms)
+    ✓ the ledger holds account ids, never an address (15 ms)
+    ✓ an account created after the first run is the only one the second writes to (12 ms)
+    ✓ a refusal is not recorded: the next run writes to those people, and only to them (13 ms)
+    ✓ no answer: retried under the same key within 23 hours, left alone after — the provider may have sent it (16 ms)
+    ✓ without an email provider nothing is sent and nothing is recorded (53 ms)
+  the App Review demo accounts
+    ✓ --dry counts them as demo accounts, and the rest of the domain as recipients (9 ms)
+    ✓ --send writes to none of them, and to every other address (15 ms)
+  the notice
+    ✓ en says what changes, from which version, and where the policy is (10 ms)
+    ✓ ru says what changes, from which version, and where the policy is (7 ms)
+    ✓ es says what changes, from which version, and where the policy is (7 ms)
+    ✓ de says what changes, from which version, and where the policy is (7 ms)
+    ✓ en says that Meta also uses what it receives for its own purposes, as the policy does (9 ms)
+    ✓ ru says that Meta also uses what it receives for its own purposes, as the policy does (8 ms)
+    ✓ es says that Meta also uses what it receives for its own purposes, as the policy does (7 ms)
+    ✓ de says that Meta also uses what it receives for its own purposes, as the policy does (8 ms)
+    ✓ each language has its own text (5 ms)
+  the script’s arguments
+    ✓ [] is refused (12 ms)
+    ✓ ["--dry","--send","--ledger","/tmp/x"] is refused (6 ms)
+    ✓ ["--send"] is refused (7 ms)
+    ✓ ["--send","--ledger","ledger.jsonl"] is refused (5 ms)
+    ✓ ["--send","--ledger"] is refused (5 ms)
+    ✓ ["--send","--to","someone"] is refused (7 ms)
+    ✓ accepts --dry, --dry with a ledger, and --send with one (5 ms)
+    ✓ the script exits 2 with the usage on wrong arguments (514 ms)
+    ✓ the script refuses a ledger inside the repository (235 ms)
+    ✓ the script sends nothing without a database it was pointed at (327 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       31 passed, 31 total
+
+ESLint on the two files (npx eslint services/email/policyNotice.js
+__tests__/services/policyNotice.test.js): no output.
+
+The whole server suite (NODE_OPTIONS=--experimental-vm-modules npx jest):
+
+Test Suites: 1 failed, 100 passed, 101 total
+Tests:       8 failed, 1680 passed, 1688 total
+
+The one failed suite is __tests__/startup/runtimeStartup.test.js, 8 of its 11
+tests: the child process that imports a copy of server.js answers
+'import-failed'. It is not this task's: with the two files of the task put back
+to 1ee87cb0 the same 8 fail and the same 3 pass, in this agent's shell. Why the
+import fails there was not looked into; nothing imports policyNotice.js but
+scripts/policy-notice.mjs and the test.
+
+The one rule: the server has a rule of "service accounts" —
+services/admin/people.js, onServiceDomain and ADMIN_SERVICE_EMAILS — and it is
+not used here. It takes every address of rehearsly.me and demo.rehearsly.me and
+the addresses the owner lists; the task has support@rehearsly.me written to.
+One rule for both would either leave support@ without the notice or put it
+into the admin's figures. So the notice keeps its own pattern, DEMO_ADDRESS,
+and the admin's statistics are not touched.
+
+Not run: the script against production (the task forbids it) — that the dry
+run there now says 10 recipients and "demo accounts: 7" is for the monitor to
+see; the PG checks, type-check, knip and check:secrets are the supervisor's.

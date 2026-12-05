@@ -1,0 +1,78 @@
+T-441: the real project generated twice in a row, on 05561f40, on this Mac,
+each under the e2e lock:
+
+  cd rehearsal-calendar-native
+  node e2e/hold-lock.mjs node ../audit/evidence/T-441/generate.mjs 1
+  node e2e/hold-lock.mjs node ../audit/evidence/T-441/generate.mjs 2
+
+generate.mjs calls prepareProject with force, the tree's own inputs' hash and a
+log of its own (e2e/out/prepare-T-441-<n>.log), so it is the real expo
+prebuild --clean and the real pod install in e2e/.native. The main checkout's
+ios/ is not touched. Both went through; the project is stamped as before.
+
+What the first one started from: e2e/.native as the supervisor's run of
+02.12.2026 21:45-22:24 had left it, with all six archives in ios/Pods, and no
+e2e/.artifacts. So the first generation is itself "a project after another":
+it took the six from the project it removed.
+
+---- generation 1 ----
+generation 1, 2026-12-02T20:48:07.859Z
+e2e/.artifacts before:
+  (nothing)
+[e2e] generating the iOS project from app.json (expo prebuild, pod install, some 7 minutes) — its inputs changed
+[e2e]   React Native's archives: 6 of 6 are here from the project before, the rest pod install downloads
+[e2e]   prebuild 40 s, pod install 370 s
+the whole generation: 477 s
+e2e/out/prepare-T-441-1.log: 18311 bytes; curl's progress header ("% Total") 0 time(s); "Using tarball from URL"/"Using release tarball from URL" 5 time(s)
+e2e/.artifacts after:
+  ReactNativeCore-artifacts/reactnative-core-0.81.5-debug.tar.gz  82322383 bytes, 2 name(s)
+  ReactNativeCore-artifacts/reactnative-core-0.81.5-release.tar.gz  27595635 bytes, 2 name(s)
+  ReactNativeDependencies-artifacts/reactnative-dependencies-0.81.5-debug.tar.gz  19237896 bytes, 2 name(s)
+  ReactNativeDependencies-artifacts/reactnative-dependencies-0.81.5-release.tar.gz  10474526 bytes, 2 name(s)
+  hermes-engine-artifacts/hermes-ios-0.81.5-debug.tar.gz  30485371 bytes, 2 name(s)
+  hermes-engine-artifacts/hermes-ios-0.81.5-release.tar.gz  21342402 bytes, 2 name(s)
+
+---- generation 2 ----
+generation 2, 2026-12-02T20:56:20.626Z
+e2e/.artifacts before:
+  ReactNativeCore-artifacts/reactnative-core-0.81.5-debug.tar.gz  82322383 bytes, 2 name(s)
+  ReactNativeCore-artifacts/reactnative-core-0.81.5-release.tar.gz  27595635 bytes, 2 name(s)
+  ReactNativeDependencies-artifacts/reactnative-dependencies-0.81.5-debug.tar.gz  19237896 bytes, 2 name(s)
+  ReactNativeDependencies-artifacts/reactnative-dependencies-0.81.5-release.tar.gz  10474526 bytes, 2 name(s)
+  hermes-engine-artifacts/hermes-ios-0.81.5-debug.tar.gz  30485371 bytes, 2 name(s)
+  hermes-engine-artifacts/hermes-ios-0.81.5-release.tar.gz  21342402 bytes, 2 name(s)
+[e2e] generating the iOS project from app.json (expo prebuild, pod install, some 7 minutes) — its inputs changed
+[e2e]   React Native's archives: 6 of 6 are here from the project before, the rest pod install downloads
+[e2e]   prebuild 6 s, pod install 94 s
+the whole generation: 106 s
+e2e/out/prepare-T-441-2.log: 18310 bytes; curl's progress header ("% Total") 0 time(s); "Using tarball from URL"/"Using release tarball from URL" 5 time(s)
+e2e/.artifacts after:
+  (the same six, 2 name(s) each)
+
+---- curl's progress in the logs ----
+  grep -c "% Total" e2e/out/prepare.log e2e/out/prepare-T-441-1.log e2e/out/prepare-T-441-2.log
+e2e/out/prepare-T-441-2.log:0
+e2e/out/prepare-T-441-1.log:0
+e2e/out/prepare.log:6
+
+e2e/out/prepare.log is the supervisor's generation of 22:24 on the code
+before, 195214 bytes: curl's header six times, once for each archive (lines
+49, 53, 61, 65, 134, 138), under the same "Using tarball from URL" lines. The
+two logs here are 18 KB and have none: the podspecs still print the URL — it is
+the pod's declared source — and find each file there.
+
+"2 name(s)": the cache and Pods have the same file (a hard link), 190 MB once.
+
+---- what the times say, and what they do not ----
+pod install 94 s in the second generation, with nothing to download. The
+first took 370 s, and its prebuild 40 s against 6 s: the Mac was busy then
+(the unit tests just before it took 67 s for what takes 1.2 s), and in that
+generation the whole took 67 s more than prebuild and pod install together —
+gzip -t over the six archives being kept for the first time, and removing the
+old project, at that load. In the second, where the archives were kept
+already, that remainder is 6 s. I did not measure the two parts apart.
+
+Not shown here: a generation that does download (an empty cache, or a new
+version of React Native) on the real pod install — only the fakes of
+artifacts.test.mjs do that; and CocoaPods' own downloads ("Downloading
+dependencies") were not looked at — the six archives are the podspecs' curl.
