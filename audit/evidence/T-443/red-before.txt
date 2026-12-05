@@ -1,0 +1,52 @@
+T-443, red before: the new tests of "the notice" in
+server/__tests__/services/policyNotice.test.js on the texts of 97265493
+(services/email/messages.js not yet touched), 05.12.2026.
+
+$ cd rehearsal-calendar-native/server && NODE_OPTIONS=--experimental-vm-modules npx jest __tests__/services/policyNotice.test.js -t "the notice" --verbose
+
+    ✕ en is the native editors’ subject and text, character for character (33 ms)
+    ✕ ru is the native editors’ subject and text, character for character (4 ms)
+    ✕ es is the native editors’ subject and text, character for character (8 ms)
+    ✕ de is the native editors’ subject and text, character for character (7 ms)
+    ✕ en is a greeting, one sentence and the link: three paragraphs, the link alone in the last (8 ms)
+    ✕ ru is a greeting, one sentence and the link: three paragraphs, the link alone in the last (4 ms)
+    ✕ es is a greeting, one sentence and the link: three paragraphs, the link alone in the last (7 ms)
+    ✕ de is a greeting, one sentence and the link: three paragraphs, the link alone in the last (6 ms)
+    ✕ ru links to the policy in its language, whatever the browser and the last choice are (6 ms)
+    ✕ es links to the policy in its language, whatever the browser and the last choice are (11 ms)
+    ✕ de links to the policy in its language, whatever the browser and the last choice are (7 ms)
+    ✕ locale en links to the policy with no language asked for, and that page is English (7 ms)
+    ✕ locale fr links to the policy with no language asked for, and that page is English (6 ms)
+    ✕ locale null links to the policy with no language asked for, and that page is English (7 ms)
+    ✕ en says nothing of Meta, of a version or of support, and is plain text (8 ms)
+    ✕ ru says nothing of Meta, of a version or of support, and is plain text (6 ms)
+    ✕ es says nothing of Meta, of a version or of support, and is plain text (6 ms)
+    ✕ de says nothing of Meta, of a version or of support, and is plain text (5 ms)
+    ✓ each language has its own subject and text (6 ms)
+
+Test Suites: 1 failed, 1 total
+Tests:       18 failed, 22 skipped, 1 passed, 41 total
+
+(The lines are jest's, put in the order of the file; the 22 skipped are the
+suite's other tests, left out by -t.)
+
+What they stop at:
+
+- "character for character": the message is the four-paragraph text about
+  1.0.3 and Meta under the subject "Rehearsly’s privacy policy is changing"
+  (and its like in ru, es, de), not the short one.
+- "three paragraphs": the text has six.
+- "links to the policy" (ru, es, de) and "locale en|fr|null": the last
+  paragraph is the support line, not a link —
+
+    Expected: "https://rehearsly.me/privacy"
+    Received: "questions: support@rehearsly.me"
+
+  so these stop before they open the page. What they show of the page
+  (privacy.html's sections under legal.js with the link's ?lang=) is seen only
+  in green-after.txt; the old link had no ?lang= in any language.
+- "says nothing of Meta": the first pattern, /meta/i, is in the text.
+
+The one that passes, "each language has its own subject and text", held
+before as well: the old texts differed too. It is kept from the old suite
+(with the subject added), not shown red.
