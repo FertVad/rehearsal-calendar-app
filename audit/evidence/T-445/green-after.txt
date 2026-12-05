@@ -1,0 +1,79 @@
+T-445 — green after: the native editor's words on the cards DAU and MAU
+======================================================================
+
+Base 3edc3571. Node v26.13.0.
+
+What changed
+------------
+public/admin/dashboard.js only, five strings, the task's texts character for
+character:
+- the line under the figure, both cards: «9,8 % пользователей»
+  (`percent(rate) + ' пользователей'`, no label before the figure);
+- the DAU note: «Люди из карточки «Пользователи», которые сегодня по своему
+  часовому поясу открывали приложение, то есть в их сессии был хотя бы один
+  запрос к серверу. Доля — от числа в карточке «Пользователи». Это то же
+  число, что и «Активных сегодня» в разделе «Использование приложения».»;
+- the MAU note's beginning: «Люди из карточки «Пользователи», которые хотя бы
+  раз открывали приложение за последние 30 календарных дней по своему часовому
+  поясу, включая сегодня. Доля — от числа в карточке «Пользователи».»;
+- after «Дни в приложении записываются с ДД.ММ.ГГГГ.», until 30 days: «Пока с
+  этой даты не прошло 30 дней, MAU неполный: в нём только те, кто открывал
+  приложение начиная с неё.»;
+- no day written: «Ещё не записано ни одного дня в приложении, поэтому MAU
+  неполный.»
+
+No-break spaces: «30<NB>дней» in the sentence "until 30 days" is kept (the
+same `NB` as before). «30 календарных дней» in the MAU note has plain spaces,
+as «30 календарных дат» had. On the screen the space before each dash
+(«Доля<NB>—») is a no-break one: that is note()'s rule for every note of the
+page, older than this task and not touched.
+
+Not touched: the subheadings, «Дни в приложении записываются с …», «Нет
+данных: миграция 016 не применена.» and the note without 016, the count,
+GET /admin/api/stats, every other word of the page.
+
+1. The page (Playwright)
+
+$ cd rehearsal-calendar-native/server && node scripts/test.mjs dashboard
+ℹ tests 20  ℹ pass 20  ℹ fail 0
+$ node scripts/test.mjs admin-errors
+ℹ tests 18  ℹ pass 18  ℹ fail 0
+$ node scripts/test.mjs stored
+PASS adminStoredContent — Tests: 6 passed, 6 total
+
+What the tests now hold, by equality and not by a fragment:
+- adminDashboard, "the cards DAU and MAU…": the line under the figure of each
+  card; the whole DAU note; the whole MAU note with the fixture's first day
+  (06.11.2026) and the sentence "until 30 days"; with `full` the note ends at
+  the date; with 016 applied and no day (`since: null`, a new answer of the
+  fixture) it ends with «Ещё не записано ни одного дня в приложении, поэтому
+  MAU неполный.»; without 016 as before.
+- adminRussian, "the dashboard with data…": both lines under the figures and
+  both notes whole, beside the suite's check that the page has no Latin words
+  but the allowed ones.
+
+2. The route (jest)
+
+$ NODE_OPTIONS=--experimental-vm-modules npx jest __tests__/routes/admin
+Test Suites: 7 passed, 7 total
+Tests:       96 passed, 96 total
+
+No route test was changed: the words are the page's, the route sends figures
+and they are the same. The task names the route among the tests; there was no
+string of these in them to move.
+
+3. ESLint on the three changed files (run from server/)
+
+dashboard.js: nothing. The two test files: no-undef for window and document
+inside the browser callbacks (49 and 13) and one no-irregular-whitespace in
+adminDashboard.browser.test.mjs, line 414 of the working tree — a line of an
+earlier task. This task adds one `document` of that kind (waitForFunction)
+and no no-break space as a character. Not compared with a run on the base.
+
+Not run
+-------
+- The whole server suite, knip, check:secrets, type-check, the PostgreSQL
+  probes: left to the supervisor's run. The probes read figures, not words.
+- No e2e scenario: the admin is a web page the server sends; the Maestro
+  flows drive the iOS app. Its screen is covered by the Playwright suites.
+- No screenshot; nothing on production.
