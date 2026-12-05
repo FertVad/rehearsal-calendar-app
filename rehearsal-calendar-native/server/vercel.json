@@ -13,7 +13,8 @@
       "claude/release-cdn-cache": false,
       "claude/landing-first-paint": false,
       "claude/store-campaign-links": false,
-      "claude/release-meta": false
+      "claude/release-meta": false,
+      "claude/release-admin-dau": false
     }
   },
   "builds": [
