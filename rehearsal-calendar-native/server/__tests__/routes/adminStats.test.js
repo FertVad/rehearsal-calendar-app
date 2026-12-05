@@ -1,12 +1,16 @@
 /**
- * H03: the admin's 30-day figure counts what it names — people not signed in
- * for 30 days — and nothing it cannot know. It was "churn" / "inactive users",
- * but a session renews itself without a sign-in and nothing records use, so it
- * never measured use; and anyone who never signed in after registering was left
- * out. Actual admin handler and authentication, executing actual SQLite SQL;
- * only PostgreSQL parameter syntax is translated.
+ * H03, then T-444: the admin's cards say who uses the app from the days in the
+ * app (migration 016), not from sign-ins. The figure was "churn", then "not
+ * signed in for 30 days" — but a session renews itself without a sign-in, so
+ * someone in the app every day would have counted as gone a month after their
+ * last sign-in. DAU and MAU replace it; the sign-in decides nothing. Actual
+ * admin handler and authentication, executing actual SQLite SQL with 016's own
+ * DDL; only PostgreSQL parameter syntax is translated.
+ *
+ * "Now" is Wednesday 25 November 2026, 12:00 UTC; everyone is in UTC.
  */
 import { jest } from '@jest/globals';
+import { readFileSync } from 'node:fs';
 import Database from 'better-sqlite3';
 import express from 'express';
 import request from 'supertest';
@@ -29,9 +33,12 @@ const database = Object.fromEntries(['get', 'all', 'run'].map(method => [method,
 }]));
 jest.unstable_mockModule('../../database/db.js', () => ({ default: database, isPostgres: false }));
 
-const daysAgo = days => new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+const NOW = Date.parse('2026-11-25T12:00:00.000Z');
+const MIGRATION = readFileSync(new URL('../../migrations/016-usage-statistics.sql', import.meta.url), 'utf8');
+const daysAgo = days => new Date(NOW - days * 24 * 60 * 60 * 1000).toISOString();
 
 beforeAll(async () => {
+  jest.spyOn(Date, 'now').mockReturnValue(NOW);
   process.env.JWT_SECRET = secret;
   process.env.ADMIN_JWT_SECRET = secret;
   process.env.ADMIN_PASSWORD = password;
@@ -59,21 +66,27 @@ beforeEach(() => {
       status TEXT, joined_at TEXT, created_at TEXT);
     CREATE TABLE native_rehearsals (id INTEGER PRIMARY KEY, project_id INTEGER, starts_at TEXT);
   `);
+  sqlite.exec(MIGRATION);
   const insert = sqlite.prepare('INSERT INTO native_users (id, email, created_at, last_login_at) VALUES (?, ?, ?, ?)');
-  // Signed in yesterday.
+  const day = sqlite.prepare('INSERT INTO native_usage_days (user_id, day) VALUES (?, ?)');
+  // Signed in yesterday, and last in the app 31 dates ago: a sign-in is not use.
   insert.run(1, 'recent@example.test', daysAgo(400), daysAgo(1));
-  // Last signed in 40 days ago — in the app every day since, perhaps, on a
-  // session that renews itself; all this figure can say is the sign-in.
+  day.run(1, '2026-10-26');
+  // Last signed in 40 days ago and in the app today, on a session that renews
+  // itself: "not signed in for 30 days" counted this person as gone.
   insert.run(2, 'renewing@example.test', daysAgo(400), daysAgo(40));
-  // Registered 40 days ago and never signed in since: left out before.
+  day.run(2, '2026-11-25');
+  // Registered 40 days ago, never signed in since, in the app a week ago.
   insert.run(3, 'never@example.test', daysAgo(40), null);
-  // Registered two days ago, never signed in.
+  day.run(3, '2026-11-18');
+  // Registered two days ago, never in the app.
   insert.run(4, 'new@example.test', daysAgo(2), null);
 });
 
 afterEach(() => sqlite?.close());
 
 afterAll(async () => {
+  jest.restoreAllMocks();
   if (server?.listening) await new Promise((resolve, reject) => {
     server.close(error => error ? reject(error) : resolve());
   });
@@ -83,11 +96,13 @@ afterAll(async () => {
   }
 });
 
-test('names sign-ins, not use, and counts those who never signed in since registering', async () => {
+test('counts use — the days in the app — and no sign-ins', async () => {
   const response = await request(server).get('/admin/api/stats')
     .set('Authorization', `Bearer ${adminToken}`).expect(200);
 
-  expect(response.body.signIns).toEqual({ notInLast30Days: 2, rate: 50 });
+  expect(response.body.active).toEqual({ recorded: true, since: '2026-10-26', full: true,
+    day: { people: 1, rate: 25 }, month: { people: 2, rate: 50 } });
+  expect(response.body).not.toHaveProperty('signIns');
   expect(response.body).not.toHaveProperty('churn');
   expect(response.body.users).toEqual({ total: 4, newThisWeek: 1, newThisMonth: 1 });
 });

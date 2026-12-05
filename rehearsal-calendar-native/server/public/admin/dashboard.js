@@ -495,10 +495,37 @@
     applyFilterControls();
   }
 
+  // DAU and MAU (T-444): the days in the app that migration 016 records, by
+  // usage.js's rule — the same count as «Активных сегодня / за 30 дней» below.
+  // Not sign-ins: a session renews itself without one (H03).
+  const validActive = active => isObject(active) && typeof active.recorded === 'boolean' && (!active.recorded
+    || (typeof active.full === 'boolean' && hasFields(active, ['since'], isNullableText)
+      && ['day', 'month'].every(key => hasFields(active[key], ['people']) && hasFields(active[key], ['rate'], isNullableText))));
+
+  // The heading, one line saying what it is, the people, their share of «Пользователи».
+  // Without 016 nothing was counted: a dash and why, never 0.
+  function activeCard(label, what, active, key, explanation) {
+    const node = card(label, active.recorded ? active[key].people : NONE);
+    node.querySelector('.card-label').after(element('div', 'card-what', what));
+    node.append(element('div', 'card-sub card-share', active.recorded
+      ? 'Доля от пользователей: ' + percent(active[key].rate) : NOT_RECORDED + '.'),
+    note(active.recorded ? explanation : 'Дни в приложении записываются, только когда применена миграция' + NB + '016. '
+      + 'До этого считать нечего — а это не то же самое, что «приложением никто не пользуется».'));
+    return node;
+  }
+
+  // Since when days are recorded — the first day in the data — and whether 30 days of them are there yet.
+  function recordedSince(active) {
+    if (!active.recorded) return '';
+    if (!active.since) return 'Пока не записано ни одного дня в приложении, поэтому MAU неполный.';
+    return 'Дни в приложении записываются с ' + fmtDay(active.since) + '.' + (active.full ? ''
+      : ' Пока записи нет 30' + NB + 'дней, MAU неполный: в нём только те, кто открывал приложение начиная с этой даты.');
+  }
+
   function loadStats() {
     return withFilters(sections.stats, query => loadSection(sections.stats, 0, '/stats?' + query, data => isObject(data)
       && hasFields(data.users, ['total', 'newThisWeek', 'newThisMonth'])
-      && hasFields(data.signIns, ['rate', 'notInLast30Days'])
+      && validActive(data.active)
       && hasFields(data.usage, ['projects', 'rehearsals']), data => {
       applyOwnerAnswer(data.owner);
       const users = card('Пользователи', data.users.total);
@@ -510,18 +537,19 @@
       );
       users.append(summary, note('Аккаунты без служебных, подходящие под фильтры «Источник» и «Язык», на текущий момент; '
         + 'новые — зарегистрированные за последние 7 и 30' + NB + 'дней.'));
-      // Sign-ins, not use: a session renews itself without one (H03).
-      const signIns = card('Не входили 30' + NB + 'дней', percent(data.signIns.rate), 'card-churn');
-      signIns.append(element('div', 'card-sub', 'Пользователей: ' + data.signIns.notInLast30Days
-        + ' (сессия продлевается без входа, поэтому это не показатель использования)'),
-      note('Последний вход (или регистрация, если входов не было) — больше 30' + NB + 'дней назад; '
-        + 'доля — от пользователей из карточки «Пользователи».'));
+      const dau = activeCard('DAU', 'Открывали приложение сегодня', data.active, 'day',
+        'Люди из карточки «Пользователи», которые сегодня — по дате в их часовом поясе — открывали приложение, '
+        + 'то есть в их сессии был хоть один запрос. Доля — от числа в карточке «Пользователи». '
+        + 'Это то же число, что «Активных сегодня» в разделе «Использование приложения».');
+      const mau = activeCard('MAU', 'Открывали приложение за последние 30' + NB + 'дней', data.active, 'month',
+        'Люди из карточки «Пользователи», которые открывали приложение хотя бы в одну из последних 30 календарных дат '
+        + 'в их часовом поясе, считая сегодняшнюю. Доля — от числа в карточке «Пользователи». ' + recordedSince(data.active));
       const projects = card('Проекты', data.usage.projects);
       projects.append(note('Все проекты, кроме проектов владельцев с адресом на rehearsly.me или demo.rehearsly.me.'));
       const rehearsals = card('Репетиции', data.usage.rehearsals);
       rehearsals.append(note('Все репетиции этих проектов — и прошедшие, и будущие.'));
       const container = document.getElementById('stats-cards');
-      container.replaceChildren(users, signIns, projects, rehearsals);
+      container.replaceChildren(users, dau, mau, projects, rehearsals);
       container.classList.remove('hidden');
     }));
   }

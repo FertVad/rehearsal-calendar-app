@@ -9,7 +9,9 @@
  * false` — rather than zeros, which would read as nobody using the app
  * (CLAUDE.md, rule 10). Any other failure is the route's 500.
  *
- * Days are each person's own dates; "today" is today in their zone.
+ * Days are each person's own dates; "today" is today in their zone. Who is
+ * active within N days is appActivity's, for this section and for the cards
+ * DAU and MAU (T-444, analytics.js's summary) alike.
  */
 import { isMissingTable } from '../usage/statsStore.js';
 import { addDays, dateIn } from '../../utils/dateIn.js';
@@ -46,6 +48,26 @@ async function usedDays(conn, people) {
     `SELECT user_id, CAST(day AS TEXT) AS day FROM native_usage_days WHERE user_id IN (${people.map((_, i) => `$${i + 1}`).join(', ')})`,
     people.map((person) => person.id));
   return new Set(rows.map((row) => usedKey(row.user_id, row.day)));
+}
+
+/**
+ * Who was in the app lately, for the cards DAU and MAU (T-444) and the usage
+ * section alike — one rule, so their figures cannot part: a person is active
+ * within N days when their last day in the app is one of the last N dates in
+ * their own zone, today included. `firstDay` is the first day anyone's use
+ * was recorded. null when 016 is not applied.
+ */
+export async function appActivity(conn, now) {
+  // One read after the other: a failure of the first leaves no second one unheard.
+  const lastDays = await lastAppDays(conn);
+  const first = lastDays && await readRecorded(() => conn.get('SELECT CAST(MIN(day) AS TEXT) AS first_day FROM native_usage_days'));
+  if (!lastDays || first === null) return null;
+  const activeWithin = (person, days) => {
+    const last = lastDays.get(person.id);
+    return last !== undefined && last >= addDays(dateIn(now, person.timezone), -(days - 1));
+  };
+  return { firstDay: first?.first_day ? String(first.first_day).slice(0, 10) : null, activeWithin,
+    count: (people, days) => people.filter((person) => activeWithin(person, days)).length };
 }
 
 /**
@@ -113,10 +135,8 @@ function mondayOf(date) {
 export async function usage(conn, filters, { people, projects }, everyone, cohort) {
   const { now, since, until } = filters;
   const dayOf = (ms) => new Date(ms).toISOString().slice(0, 10);
-  const recorded = await readRecorded(async () => {
-    const [last, first, builds, invites] = await Promise.all([
-      lastAppDays(conn),
-      conn.get('SELECT CAST(MIN(day) AS TEXT) AS first_day FROM native_usage_days'),
+  const [activity, recorded] = await Promise.all([appActivity(conn, now), readRecorded(async () => {
+    const [builds, invites] = await Promise.all([
       // Each person's latest build: on their latest day that named one.
       conn.all(`SELECT d.user_id, d.app_build FROM native_usage_days d
                 WHERE d.app_build IS NOT NULL AND d.day = (SELECT MAX(x.day) FROM native_usage_days x
@@ -125,22 +145,13 @@ export async function usage(conn, filters, { people, projects }, everyone, cohor
                 FROM native_invite_counts WHERE day >= $1 ${until === null ? '' : 'AND day < $2'} GROUP BY project_id`,
       [since === null ? '0001-01-01' : dayOf(since), ...(until === null ? [] : [dayOf(until)])]),
     ]);
-    if (last === null) return null;
-    return { last, firstDay: first?.first_day ? String(first.first_day).slice(0, 10) : null, builds, invites };
-  });
-  if (recorded === null) return { recorded: false };
+    return { builds, invites };
+  })]);
+  if (activity === null || recorded === null) return { recorded: false };
 
-  const todayOf = (person) => dateIn(now, person.timezone);
-  const activeWithin = (person, days) => {
-    const last = recorded.last.get(person.id);
-    return last !== undefined && last >= addDays(todayOf(person), -(days - 1));
-  };
-  const active = { day: 0, week: 0, month: 0, of: everyone.length };
-  for (const person of everyone) {
-    if (activeWithin(person, 1)) active.day += 1;
-    if (activeWithin(person, 7)) active.week += 1;
-    if (activeWithin(person, 30)) active.month += 1;
-  }
+  const { activeWithin, firstDay } = activity;
+  const active = { day: activity.count(everyone, 1), week: activity.count(everyone, 7), month: activity.count(everyone, 30),
+    of: everyone.length };
 
   // Retention: of the people registered in a week, who opened the app on
   // day 1, 7 and 30 after registering (openedOnDay).
@@ -156,7 +167,7 @@ export async function usage(conn, filters, { people, projects }, everyone, cohor
     const row = weeks.get(week);
     row.registered += 1;
     for (const n of RETENTION_DAYS) {
-      const opened = openedOnDay(person, n, now, recorded.firstDay, used);
+      const opened = openedOnDay(person, n, now, firstDay, used);
       if (opened === null) continue;
       row[`day${n}`].of += 1;
       if (opened) row[`day${n}`].opened += 1;
@@ -188,5 +199,5 @@ export async function usage(conn, filters, { people, projects }, everyone, cohor
   invitations.sort((a, b) => b.pageOpens - a.pageOpens || b.appOpens - a.appOpens || b.joins - a.joins
     || a.project.localeCompare(b.project));
 
-  return { recorded: true, since: recorded.firstDay, active, retention, builds, invitations };
+  return { recorded: true, since: firstDay, active, retention, builds, invitations };
 }

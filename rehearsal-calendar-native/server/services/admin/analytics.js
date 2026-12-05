@@ -1,6 +1,6 @@
 /**
- * The admin's figures (T-293): the cards, the newcomer funnel, the organiser
- * funnel (T-427), where people come
+ * The admin's figures (T-293): the cards (DAU and MAU among them, T-444), the
+ * newcomer funnel, the organiser funnel (T-427), where people come
  * from, how projects live, notifications and email codes, and use of the app
  * (T-294, usage.js). Read-only, computed when the admin page asks and at no
  * other time.
@@ -14,7 +14,8 @@ import {
   MARK_SOURCES_SQL, count, counted, emptyFacts, leftOut, loadFacts, loadPeople, ownerAnswer, registeredSince,
   shortName, shownProject, toMs,
 } from './people.js';
-import { firstInviteDays, openedOnDays, usage } from './usage.js';
+import { appActivity, firstInviteDays, openedOnDays, usage } from './usage.js';
+import { addDays, dateIn } from '../../utils/dateIn.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const iso = (ms) => new Date(ms).toISOString();
@@ -55,20 +56,30 @@ async function rehearsalsByProject(conn, now, since) {
 /** The cards at the top: as of now, for the real people the filters select. */
 export async function summary(conn, filters) {
   const { now } = filters;
-  const [{ people, projects }, rehearsals] = await Promise.all([
-    loadPeople(conn), rehearsalsByProject(conn, now, null),
+  const [{ people, projects }, rehearsals, activity] = await Promise.all([
+    loadPeople(conn), rehearsalsByProject(conn, now, null), appActivity(conn, now),
   ]);
   const real = counted(people, filters);
   const since = (days) => real.filter((person) => registeredSince(person, now - days * DAY_MS)).length;
-  // Who has not signed in for 30 days — and that is all it can say: the app
-  // renews its session without a sign-in (H03). Use is the days in the app
-  // (usage.js, from migration 016).
-  const notSignedIn = real.filter((person) => (person.lastLoginAt ?? person.createdAt ?? 0) < now - 30 * DAY_MS).length;
+  // DAU and MAU (T-444): who was in the app today and in the last 30 days, of
+  // these same people — usage.js's rule, the usage section's figures. Not
+  // sign-ins: the app renews its session without one (H03). Without 016 there
+  // is no data, which is not nobody. Days are recorded from `since` on; MAU
+  // is `full` once that is before the 30 dates of every zone — the earliest
+  // "today" is UTC's yesterday, so 30 days back from today in UTC.
+  const active = (days) => {
+    const peopleCount = activity.count(real, days);
+    return { people: peopleCount, rate: rate(peopleCount, real.length) };
+  };
   const liveProjects = [...projects.values()].filter((project) => shownProject(project, filters));
   return {
     owner: ownerAnswer(filters),
     users: { total: real.length, newThisWeek: since(7), newThisMonth: since(30) },
-    signIns: { notInLast30Days: notSignedIn, rate: rate(notSignedIn, real.length) ?? 0 },
+    active: activity === null ? { recorded: false } : {
+      recorded: true, since: activity.firstDay,
+      full: activity.firstDay !== null && activity.firstDay <= addDays(dateIn(now, 'UTC'), -30),
+      day: active(1), month: active(30),
+    },
     usage: {
       projects: liveProjects.length,
       rehearsals: liveProjects.reduce((sum, project) => sum + (rehearsals.get(project.id)?.total || 0), 0),

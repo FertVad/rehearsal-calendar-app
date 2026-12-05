@@ -6,6 +6,10 @@
  * zeros (CLAUDE.md, rule 10). The same routes run on PostgreSQL in
  * __tests__/postgres/t294Usage.mjs.
  *
+ * T-444: the cards DAU and MAU (GET /admin/api/stats, `active`) are the same
+ * count as "active today / in 30 days" here, with the filters of the card
+ * "Пользователи", and say "no data" without 016 too.
+ *
  * "Now" is Wednesday 25 November 2026, 12:00 UTC: 05:00 that day in Mazatlán,
  * 13:00 in Berlin.
  */
@@ -23,7 +27,8 @@ const MIGRATION = readFileSync(new URL('../../migrations/016-usage-statistics.sq
 let sqlite;
 let server;
 let adminToken;
-const environmentKeys = ['JWT_SECRET', 'ADMIN_JWT_SECRET', 'ADMIN_PASSWORD', 'ADMIN_PASSWORD_HASH', 'ADMIN_SERVICE_EMAILS'];
+const environmentKeys = ['JWT_SECRET', 'ADMIN_JWT_SECRET', 'ADMIN_PASSWORD', 'ADMIN_PASSWORD_HASH', 'ADMIN_SERVICE_EMAILS',
+  'ADMIN_OWNER_EMAILS'];
 const originalEnvironment = Object.fromEntries(environmentKeys.map((key) => [key, process.env[key]]));
 
 const database = Object.fromEntries(['get', 'all', 'run'].map((method) => [method, (sql, params = []) => {
@@ -107,6 +112,7 @@ beforeAll(async () => {
   process.env.ADMIN_PASSWORD = 't294-admin-password-fixture-only';
   delete process.env.ADMIN_PASSWORD_HASH;
   delete process.env.ADMIN_SERVICE_EMAILS;
+  delete process.env.ADMIN_OWNER_EMAILS;
   const { default: adminRoutes } = await import('../../routes/admin.js');
   const app = express();
   app.use(express.json());
@@ -119,7 +125,17 @@ beforeAll(async () => {
     .send({ password: process.env.ADMIN_PASSWORD }).expect(200)).body.token;
 });
 
-afterEach(() => sqlite?.close());
+afterEach(() => {
+  sqlite?.close();
+  delete process.env.ADMIN_OWNER_EMAILS;
+});
+
+/** The cards as `summary` answers them, without the route. */
+async function cards(query = {}) {
+  const { summary } = await import('../../services/admin/analytics.js');
+  const { parseFilters } = await import('../../services/admin/people.js');
+  return summary(database, parseFilters(query));
+}
 
 afterAll(async () => {
   jest.restoreAllMocks();
@@ -141,6 +157,73 @@ describe('with migration 016', () => {
     expect(body.usage.active).toEqual({ day: 1, week: 2, month: 3, of: 4 });
     const invited = await get('/admin/api/analytics?source=invite').expect(200);
     expect(invited.body.usage.active).toEqual({ day: 1, week: 1, month: 2, of: 2 });
+  });
+
+  // T-444. Ivan today (Berlin); Olga yesterday in Mazatlán; Anna eight days ago; the loner never.
+  const EVERYONE = { recorded: true, since: '2026-11-06', full: false,
+    day: { people: 1, rate: 25 }, month: { people: 3, rate: 75 } };
+
+  test('the cards: DAU and MAU, people and their share of the card\'s users — the usage section\'s own figures', async () => {
+    const { body } = await get('/admin/api/stats').expect(200);
+    expect(body.users.total).toBe(4);
+    expect(body.active).toEqual(EVERYONE);
+    // Sign-ins are no longer a figure: a session renews without one (H03).
+    expect(body).not.toHaveProperty('signIns');
+    const { active } = (await get('/admin/api/analytics').expect(200)).body.usage;
+    expect([body.active.day.people, body.active.month.people, body.users.total]).toEqual([active.day, active.month, active.of]);
+    expect((await cards()).active).toEqual(EVERYONE);
+  });
+
+  test('the cards take the filters of the card "Пользователи": source, language, without the app owner', async () => {
+    sqlite.prepare("UPDATE native_users SET locale = 'ru' WHERE id IN (1, 2)").run();
+    const of = async (query) => {
+      const { body } = await get(`/admin/api/stats${query}`).expect(200);
+      const { active } = (await get(`/admin/api/analytics${query}`).expect(200)).body.usage;
+      expect([body.active.day.people, body.active.month.people, body.users.total]).toEqual([active.day, active.month, active.of]);
+      return [body.users.total, body.active.day, body.active.month];
+    };
+    // By invitation: Ivan and Anna.
+    expect(await of('?source=invite')).toEqual([2, { people: 1, rate: 50 }, { people: 2, rate: 100 }]);
+    // Russian: Olga and Ivan.
+    expect(await of('?lang=ru')).toEqual([2, { people: 1, rate: 50 }, { people: 2, rate: 100 }]);
+    // Nobody's language: no share of nobody, not 0 %.
+    expect(await of('?lang=de')).toEqual([0, { people: 0, rate: null }, { people: 0, rate: null }]);
+    // Ivan is the app's owner: with the switch on he is in neither figure.
+    process.env.ADMIN_OWNER_EMAILS = 'ivan@example.test';
+    expect(await of('')).toEqual([4, { people: 1, rate: 25 }, { people: 3, rate: 75 }]);
+    expect(await of('?owner=1')).toEqual([3, { people: 0, rate: 0 }, { people: 2, rate: 66.7 }]);
+    expect((await cards({ owner: '1', source: 'invite' })).active).toMatchObject({
+      day: { people: 0, rate: 0 }, month: { people: 1, rate: 100 } });
+  });
+
+  test('MAU is 30 dates of the person\'s own, today included', async () => {
+    const day = sqlite.prepare('INSERT INTO native_usage_days (user_id, day) VALUES (4, ?)');
+    day.run('2026-10-26'); // the 31st date back from 25 November: outside
+    expect((await get('/admin/api/stats').expect(200)).body.active.month).toEqual({ people: 3, rate: 75 });
+    day.run('2026-10-27'); // the 30th: inside
+    const { body } = await get('/admin/api/stats').expect(200);
+    expect(body.active.month).toEqual({ people: 4, rate: 100 });
+    expect(body.active.day).toEqual({ people: 1, rate: 25 });
+  });
+
+  test('MAU says since when days are recorded, and is full only once every zone\'s 30 dates are', async () => {
+    const recording = async () => {
+      const { since, full } = (await get('/admin/api/stats').expect(200)).body.active;
+      return [since, full];
+    };
+    expect(await recording()).toEqual(['2026-11-06', false]);
+    // The first day is anybody's — a service account's too: it is when recording began.
+    const day = sqlite.prepare('INSERT INTO native_usage_days (user_id, day) VALUES (8, ?)');
+    // 27 October is the 30th date back in UTC, but west of UTC it may still be the
+    // 24th of November, whose 30 dates begin on the 26th.
+    day.run('2026-10-27');
+    expect(await recording()).toEqual(['2026-10-27', false]);
+    day.run('2026-10-26');
+    expect(await recording()).toEqual(['2026-10-26', true]);
+    // 016 applied and nothing written yet: recorded, nobody, no first day.
+    sqlite.exec('DELETE FROM native_usage_days');
+    expect((await get('/admin/api/stats').expect(200)).body.active).toEqual({ recorded: true, since: null, full: false,
+      day: { people: 0, rate: 0 }, month: { people: 0, rate: 0 } });
   });
 
   test('retention by registration week: day 1, 7 and 30, only days that are over and recorded', async () => {
@@ -190,6 +273,12 @@ describe('without migration 016', () => {
     const { body } = await get('/admin/api/analytics?period=30').expect(200);
     expect(body.usage).toEqual({ recorded: false });
     expect(body.people).toBe(4);
+    // T-444: the cards DAU and MAU too; the other cards still answer.
+    const stats = await get('/admin/api/stats?source=invite').expect(200);
+    expect(stats.body.active).toEqual({ recorded: false });
+    expect(stats.body.users.total).toBe(2);
+    expect(stats.body).not.toHaveProperty('signIns');
+    expect((await cards()).active).toEqual({ recorded: false });
     const users = await get('/admin/api/users').expect(200);
     expect(users.body.appDaysRecorded).toBe(false);
     expect(users.body.users.every((user) => user.lastAppDay === null)).toBe(true);
@@ -201,6 +290,10 @@ describe('without migration 016', () => {
     const error = jest.spyOn(console, 'error').mockImplementation(() => {});
     try {
       await get('/admin/api/analytics').expect(500);
+      // The cards read the days alone: the build's column is not theirs.
+      await get('/admin/api/stats').expect(200);
+      sqlite.exec('ALTER TABLE native_usage_days RENAME COLUMN day TO date');
+      await get('/admin/api/stats').expect(500);
     } finally {
       error.mockRestore();
     }

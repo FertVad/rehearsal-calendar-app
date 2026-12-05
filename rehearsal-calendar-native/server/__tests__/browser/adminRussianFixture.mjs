@@ -63,7 +63,8 @@ export const analytics = {
     emailCodes: ['change', 'confirm', 'reset', 'verify'].map(purpose => ({ purpose, created: 2, sent: 2, failed: 0,
       used: 1, replaced: 0, locked: 0 })) },
 };
-const stats = { users: { total: 12, newThisWeek: 1, newThisMonth: 3 }, signIns: { rate: 40.5, notInLast30Days: 5 },
+const stats = { users: { total: 12, newThisWeek: 1, newThisMonth: 3 }, 
+  active: { recorded: true, since: '2026-09-10', full: false, day: { people: 1, rate: 8.3 }, month: { people: 5, rate: 41.7 } },
   usage: { projects: 2, rehearsals: 4 } };
 const reports = [
   { id: 7, name: 'Мария К.', message: 'Не открывается экран', screen: 'Profile', status: 'in_progress', createdAt: '2026-09-10T15:00:00Z' },

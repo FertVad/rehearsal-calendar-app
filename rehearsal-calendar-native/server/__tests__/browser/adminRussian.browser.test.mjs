@@ -13,7 +13,9 @@ const NB = ' ';
 // Words a Russian page keeps in Latin letters: names, a unit of the API, variable
 // names and domains, and the "N" of «Последние N дней».
 const ALLOWED = ['ADMIN_SERVICE_EMAILS', 'ADMIN_OWNER_EMAILS', 'MIN_IOS_BUILD', 'ADMIN_PASSWORD_HASH', 'ADMIN_PASSWORD',
-  'demo.rehearsly.me', 'rehearsly.me', 'Rehearsly', 'Apple', 'Google', 'UTC', 'push', 'N'];
+  'demo.rehearsly.me', 'rehearsly.me', 'Rehearsly', 'Apple', 'Google', 'UTC', 'push', 'N',
+  // T-444: the owner's own names of the two cards.
+  'DAU', 'MAU'];
 // The fixture's stored values that stay as they are: addresses, a screen's
 // name, language and zone codes, and a type the page has no name for.
 const DATA = ['maria@example.test', 'olga@example.test', 'service@rehearsly.me', 'future_kind', 'Profile',
@@ -128,7 +130,9 @@ test('the dashboard with data: Russian words, codes named, dates, decimals and u
   assert.equal(await page.locator('.header h1').textContent(), 'Админка Rehearsly');
 
   // Cards: a decimal comma and a no-break space before the percent sign.
-  assert.deepEqual(await page.locator('.card-value').allTextContents(), ['12', `40,5${NB}%`, '2', '4']);
+  assert.deepEqual(await page.locator('.card-value').allTextContents(), ['12', '1', '5', '2', '4']);
+  assert.deepEqual(await page.locator('#stats-cards .card-share').allTextContents(),
+    [`Доля от пользователей: 8,3${NB}%`, `Доля от пользователей: 41,7${NB}%`]);
   assert.equal(await page.locator('#stats-cards .card-sub').first().textContent(), `+1 за 7${NB}дней, +3 за 30${NB}дней`);
 
   // Users: a date without a time is the date in the string, wherever the browser is.
