@@ -125,7 +125,7 @@ async function fixture(t, { csp = true, payload = false, signedIn = true } = {})
   const owner = req => ({ configured: state.ownerConfigured, excluded: state.ownerConfigured && req.query.owner === '1' });
   // T-444: DAU and MAU are read from 016's days, like the use of the app below.
   app.get('/admin/api/stats', (req, res) => res.json({ ...stats, owner: owner(req),
-    active: state.recorded ? { ...stats.active, full: state.full } : { recorded: false } }));
+    active: state.recorded ? { ...stats.active, full: state.full, ...(state.noDay ? { since: null } : {}) } : { recorded: false } }));
   app.get('/admin/api/analytics', (req, res) => {
     if (state.refusal) return res.status(400).json(state.refusal);
     const body = { ...analyticsBody(payload, state.recorded), owner: owner(req) };
@@ -278,15 +278,21 @@ test('the cards DAU and MAU: people, their share of the users, and "no data" wit
   const dau = await read(1);
   assert.equal(dau.what, 'Открывали приложение сегодня');
   assert.equal(dau.value, '6');
-  assert.equal(dau.share, `Доля от пользователей: 9,8${NB}%`);
-  assert.match(dau.note, /в их часовом поясе/);
+  // T-445: the words are the native editor's, character for character.
+  assert.equal(dau.share, `9,8${NB}% пользователей`);
+  assert.equal(dau.note, 'Люди из карточки «Пользователи», которые сегодня по своему часовому поясу открывали приложение, '
+    // note() sets a no-break space before the dash, as in every note of the page.
+    + `то есть в их сессии был хотя бы один запрос к серверу. Доля${NB}— от числа в карточке «Пользователи». `
+    + 'Это то же число, что и «Активных сегодня» в разделе «Использование приложения».');
   const mau = await read(2);
   assert.equal(mau.what, `Открывали приложение за последние 30${NB}дней`);
   assert.equal(mau.value, '31');
-  assert.equal(mau.share, `Доля от пользователей: 50,8${NB}%`);
+  assert.equal(mau.share, `50,8${NB}% пользователей`);
   // The first recorded day is the data's, and until 30 days of it MAU is not whole.
-  assert.match(mau.note, /Дни в приложении записываются с 06\.11\.2026\./);
-  assert.match(mau.note, /MAU неполный/);
+  const MAU_NOTE = 'Люди из карточки «Пользователи», которые хотя бы раз открывали приложение за последние 30 календарных дней '
+    + `по своему часовому поясу, включая сегодня. Доля${NB}— от числа в карточке «Пользователи».`;
+  assert.equal(mau.note, MAU_NOTE + ' Дни в приложении записываются с 06.11.2026.'
+    + ` Пока с этой даты не прошло 30${NB}дней, MAU неполный: в нём только те, кто открывал приложение начиная с неё.`);
   // The heading, then one line saying what it is, then the figure.
   assert.deepEqual(await cards.nth(1).evaluate(card => [...card.children].map(child => child.className)),
     ['card-label', 'card-what', 'card-value', 'card-sub card-share', 'note']);
@@ -302,7 +308,15 @@ test('the cards DAU and MAU: people, their share of the users, and "no data" wit
   state.full = true;
   await refresh();
   await page.waitForFunction(() => !document.querySelector('#stats-cards').textContent.includes('неполный'));
-  assert.match((await read(2)).note, /Дни в приложении записываются с 06\.11\.2026\./);
+  assert.equal((await read(2)).note, MAU_NOTE + ' Дни в приложении записываются с 06.11.2026.');
+
+  // 016 applied and no day written yet.
+  state.full = false;
+  state.noDay = true;
+  await refresh();
+  await page.waitForFunction(() => document.querySelector('#stats-cards').textContent.includes('ни одного дня'));
+  assert.equal((await read(2)).note, MAU_NOTE + ' Ещё не записано ни одного дня в приложении, поэтому MAU неполный.');
+  state.noDay = false;
 
   state.recorded = false;
   await refresh();

@@ -132,7 +132,17 @@ test('the dashboard with data: Russian words, codes named, dates, decimals and u
   // Cards: a decimal comma and a no-break space before the percent sign.
   assert.deepEqual(await page.locator('.card-value').allTextContents(), ['12', '1', '5', '2', '4']);
   assert.deepEqual(await page.locator('#stats-cards .card-share').allTextContents(),
-    [`Доля от пользователей: 8,3${NB}%`, `Доля от пользователей: 41,7${NB}%`]);
+    [`8,3${NB}% пользователей`, `41,7${NB}% пользователей`]);
+  // T-445: the notes of DAU and MAU are the native editor's, character for character.
+  assert.deepEqual(await page.locator('#stats-cards .card', { has: page.locator('.card-share') }).locator('.note').allTextContents(), [
+    'Люди из карточки «Пользователи», которые сегодня по своему часовому поясу открывали приложение, '
+      // note() sets a no-break space before the dash, as in every note of the page.
+      + `то есть в их сессии был хотя бы один запрос к серверу. Доля${NB}— от числа в карточке «Пользователи». `
+      + 'Это то же число, что и «Активных сегодня» в разделе «Использование приложения».',
+    'Люди из карточки «Пользователи», которые хотя бы раз открывали приложение за последние 30 календарных дней '
+      + `по своему часовому поясу, включая сегодня. Доля${NB}— от числа в карточке «Пользователи». `
+      + 'Дни в приложении записываются с 10.09.2026. '
+      + `Пока с этой даты не прошло 30${NB}дней, MAU неполный: в нём только те, кто открывал приложение начиная с неё.`]);
   assert.equal(await page.locator('#stats-cards .card-sub').first().textContent(), `+1 за 7${NB}дней, +3 за 30${NB}дней`);
 
   // Users: a date without a time is the date in the string, wherever the browser is.

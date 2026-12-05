@@ -503,12 +503,13 @@
       && ['day', 'month'].every(key => hasFields(active[key], ['people']) && hasFields(active[key], ['rate'], isNullableText))));
 
   // The heading, one line saying what it is, the people, their share of «Пользователи».
+  // The words of both cards are the native editor's (T-445).
   // Without 016 nothing was counted: a dash and why, never 0.
   function activeCard(label, what, active, key, explanation) {
     const node = card(label, active.recorded ? active[key].people : NONE);
     node.querySelector('.card-label').after(element('div', 'card-what', what));
     node.append(element('div', 'card-sub card-share', active.recorded
-      ? 'Доля от пользователей: ' + percent(active[key].rate) : NOT_RECORDED + '.'),
+      ? percent(active[key].rate) + ' пользователей' : NOT_RECORDED + '.'),
     note(active.recorded ? explanation : 'Дни в приложении записываются, только когда применена миграция' + NB + '016. '
       + 'До этого считать нечего — а это не то же самое, что «приложением никто не пользуется».'));
     return node;
@@ -517,9 +518,9 @@
   // Since when days are recorded — the first day in the data — and whether 30 days of them are there yet.
   function recordedSince(active) {
     if (!active.recorded) return '';
-    if (!active.since) return 'Пока не записано ни одного дня в приложении, поэтому MAU неполный.';
+    if (!active.since) return 'Ещё не записано ни одного дня в приложении, поэтому MAU неполный.';
     return 'Дни в приложении записываются с ' + fmtDay(active.since) + '.' + (active.full ? ''
-      : ' Пока записи нет 30' + NB + 'дней, MAU неполный: в нём только те, кто открывал приложение начиная с этой даты.');
+      : ' Пока с этой даты не прошло 30' + NB + 'дней, MAU неполный: в нём только те, кто открывал приложение начиная с неё.');
   }
 
   function loadStats() {
@@ -538,12 +539,12 @@
       users.append(summary, note('Аккаунты без служебных, подходящие под фильтры «Источник» и «Язык», на текущий момент; '
         + 'новые — зарегистрированные за последние 7 и 30' + NB + 'дней.'));
       const dau = activeCard('DAU', 'Открывали приложение сегодня', data.active, 'day',
-        'Люди из карточки «Пользователи», которые сегодня — по дате в их часовом поясе — открывали приложение, '
-        + 'то есть в их сессии был хоть один запрос. Доля — от числа в карточке «Пользователи». '
-        + 'Это то же число, что «Активных сегодня» в разделе «Использование приложения».');
+        'Люди из карточки «Пользователи», которые сегодня по своему часовому поясу открывали приложение, '
+        + 'то есть в их сессии был хотя бы один запрос к серверу. Доля — от числа в карточке «Пользователи». '
+        + 'Это то же число, что и «Активных сегодня» в разделе «Использование приложения».');
       const mau = activeCard('MAU', 'Открывали приложение за последние 30' + NB + 'дней', data.active, 'month',
-        'Люди из карточки «Пользователи», которые открывали приложение хотя бы в одну из последних 30 календарных дат '
-        + 'в их часовом поясе, считая сегодняшнюю. Доля — от числа в карточке «Пользователи». ' + recordedSince(data.active));
+        'Люди из карточки «Пользователи», которые хотя бы раз открывали приложение за последние 30 календарных дней '
+        + 'по своему часовому поясу, включая сегодня. Доля — от числа в карточке «Пользователи». ' + recordedSince(data.active));
       const projects = card('Проекты', data.usage.projects);
       projects.append(note('Все проекты, кроме проектов владельцев с адресом на rehearsly.me или demo.rehearsly.me.'));
       const rehearsals = card('Репетиции', data.usage.rehearsals);
